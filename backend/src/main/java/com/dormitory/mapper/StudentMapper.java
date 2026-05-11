@@ -1,0 +1,67 @@
+package com.dormitory.mapper;
+
+import com.dormitory.model.Student;
+import org.apache.ibatis.annotations.*;
+
+import java.util.List;
+
+@Mapper
+public interface StudentMapper {
+    
+    @Select("SELECT s.*, r.room_number, b.name as building_name " +
+             "FROM students s " +
+             "LEFT JOIN rooms r ON s.room_id = r.id " +
+             "LEFT JOIN buildings b ON r.building_id = b.id " +
+             "ORDER BY s.student_no")
+    List<Student> findAll();
+    
+    @Select("SELECT s.*, r.room_number, b.name as building_name " +
+             "FROM students s " +
+             "LEFT JOIN rooms r ON s.room_id = r.id " +
+             "LEFT JOIN buildings b ON r.building_id = b.id " +
+             "WHERE s.id = #{id}")
+    Student findById(Long id);
+    
+    @Select("SELECT s.*, r.room_number, b.name as building_name " +
+             "FROM students s " +
+             "LEFT JOIN rooms r ON s.room_id = r.id " +
+             "LEFT JOIN buildings b ON r.building_id = b.id " +
+             "WHERE s.student_no = #{studentNo}")
+    Student findByStudentNo(String studentNo);
+    
+    @Select("SELECT s.*, r.room_number, b.name as building_name " +
+             "FROM students s " +
+             "LEFT JOIN rooms r ON s.room_id = r.id " +
+             "LEFT JOIN buildings b ON r.building_id = b.id " +
+             "WHERE s.room_id = #{roomId}")
+    List<Student> findByRoomId(Long roomId);
+    
+    @Select("SELECT s.*, r.room_number, b.name as building_name " +
+             "FROM students s " +
+             "LEFT JOIN rooms r ON s.room_id = r.id " +
+             "LEFT JOIN buildings b ON r.building_id = b.id " +
+             "WHERE s.name LIKE CONCAT('%', #{name}, '%')")
+    List<Student> findByName(String name);
+    
+    @Insert("INSERT INTO students(student_no, name, gender, phone, department, class_name, id_card, " +
+             "room_id, bed_number, check_in_date, status) " +
+             "VALUES(#{studentNo}, #{name}, #{gender}, #{phone}, #{department}, #{className}, " +
+             "#{idCard}, #{roomId}, #{bedNumber}, #{checkInDate}, #{status})")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insert(Student student);
+    
+    @Update("UPDATE students SET student_no=#{studentNo}, name=#{name}, gender=#{gender}, " +
+             "phone=#{phone}, department=#{department}, class_name=#{className}, id_card=#{idCard}, " +
+             "room_id=#{roomId}, bed_number=#{bedNumber}, check_in_date=#{checkInDate}, " +
+             "check_out_date=#{checkOutDate}, status=#{status} WHERE id=#{id}")
+    int update(Student student);
+    
+    @Delete("DELETE FROM students WHERE id = #{id}")
+    int deleteById(Long id);
+    
+    @Select("SELECT COUNT(*) FROM students WHERE room_id = #{roomId} AND status = 1")
+    int countByRoomId(Long roomId);
+    
+    @Select("SELECT COUNT(*) FROM students WHERE status = 1")
+    int count();
+}

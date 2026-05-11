@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tasklist //FI \"PID eq 48372\" //FO LIST)",
+      "Bash(curl -s http://localhost:5173/)"
+    ]
+  }
+}
