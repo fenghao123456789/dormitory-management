@@ -17,13 +17,13 @@ public interface BuildingMapper {
     @Select("SELECT * FROM buildings WHERE name = #{name}")
     Building findByName(String name);
     
-    @Insert("INSERT INTO buildings(name, floors, rooms_per_floor, gender_type, manager, manager_phone, remark, status) " +
-            "VALUES(#{name}, #{floors}, #{roomsPerFloor}, #{genderType}, #{manager}, #{managerPhone}, #{remark}, #{status})")
+    @Insert("INSERT INTO buildings(name, floors, rooms_per_floor, gender_type, gender_limit, manager, manager_phone, remark, status) " +
+            "VALUES(#{name}, #{floors}, #{roomsPerFloor}, #{genderType}, #{genderLimit}, #{manager}, #{managerPhone}, #{remark}, #{status})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Building building);
     
     @Update("UPDATE buildings SET name=#{name}, floors=#{floors}, rooms_per_floor=#{roomsPerFloor}, " +
-            "gender_type=#{genderType}, manager=#{manager}, manager_phone=#{managerPhone}, " +
+            "gender_type=#{genderType}, gender_limit=#{genderLimit}, manager=#{manager}, manager_phone=#{managerPhone}, " +
             "remark=#{remark}, status=#{status} WHERE id=#{id}")
     int update(Building building);
     

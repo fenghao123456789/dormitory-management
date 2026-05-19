@@ -5,17 +5,40 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="b469a163-0491-469d-8d4c-d619fa2dc4b6" name="更改" comment="">
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/app.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/dataSources.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/encodings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/jarRepositories.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/settings.local.json" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/settings.local.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/BuildingMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/BuildingMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/RoomMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/RoomMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/StudentMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/StudentMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Building.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Building.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Room.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Room.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Student.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Student.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/resources/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/resources/schema.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/BuildingMapper.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/BuildingMapper.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/RoomMapper.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/RoomMapper.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/StudentMapper.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/StudentMapper.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Announcement.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Announcement.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Building.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Building.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckException.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckException.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckInRecord.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckInRecord.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckRule.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckRule.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/LeaveRequest.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/LeaveRequest.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Repair.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Repair.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Room.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Room.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Student.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Student.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/User.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/User.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/UtilityFee.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/UtilityFee.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Visitor.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Visitor.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/classes/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/schema.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar.original" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar.original" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/database/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/database/schema.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -39,6 +62,18 @@
     </excluded-from-favorite>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "fenghao123456789"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "git@github.com:fenghao123456789/dormitory-management.git",
+    "accountId": "f4b73725-f229-4c16-a46d-62a3a30ff9f0"
+  }
+}]]></component>
   <component name="KubernetesApiPersistence">{}</component>
   <component name="KubernetesApiProvider">{
   &quot;isMigrated&quot;: true
@@ -60,14 +95,18 @@
     "RequestMappingsPanelWidth0": "75",
     "RequestMappingsPanelWidth1": "75",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
     "Spring Boot.DormitoryApplication.executor": "Run",
-    "git-widget-placeholder": "master",
+    "git-widget-placeholder": "develop",
     "last_opened_file_path": "D:/IDEA_project/app",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
     "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "项目",
+    "project.structure.proportion": "0.15",
+    "project.structure.side.proportion": "0.0",
     "vue.rearranger.settings.migration": "true",
     "数据库脚本.migration_add_location.sql.executor": "Run",
     "数据库脚本.schema.sql.executor": "Run"
@@ -113,10 +152,13 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.29188.11" />
-        <option value="bundled-js-predefined-d6986cc7102b-09060db00ec0-JavaScript-IU-251.29188.11" />
+        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.29188.36" />
+        <option value="bundled-js-predefined-d6986cc7102b-09060db00ec0-JavaScript-IU-251.29188.36" />
       </set>
     </attachedChunks>
+  </component>
+  <component name="StructureViewState">
+    <option name="selectedTab" value="实体" />
   </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="默认任务">
@@ -128,10 +170,22 @@
       <workItem from="1778488054464" duration="595000" />
       <workItem from="1778491665791" duration="139000" />
       <workItem from="1778491866980" duration="7440000" />
+      <workItem from="1779204005347" duration="2061000" />
     </task>
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
   </component>
 </project>

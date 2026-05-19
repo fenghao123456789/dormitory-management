@@ -2,7 +2,13 @@
   "permissions": {
     "allow": [
       "Bash(tasklist //FI \"PID eq 48372\" //FO LIST)",
-      "Bash(curl -s http://localhost:5173/)"
+      "Bash(curl -s http://localhost:5173/)",
+      "Bash(git *)",
+      "Read(//c/Program Files/**)",
+      "Bash(java -jar target/*.jar)",
+      "Read(//c/Users/12479/.m2/**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Read(//d/Program Files/**)"
     ]
   }
 }

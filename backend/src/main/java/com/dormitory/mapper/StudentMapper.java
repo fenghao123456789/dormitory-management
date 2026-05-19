@@ -43,15 +43,18 @@ public interface StudentMapper {
              "WHERE s.name LIKE CONCAT('%', #{name}, '%')")
     List<Student> findByName(String name);
     
-    @Insert("INSERT INTO students(student_no, name, gender, phone, department, class_name, id_card, " +
-             "room_id, bed_number, check_in_date, status) " +
+    @Insert("INSERT INTO students(student_no, name, gender, phone, department, class_name, college_id, major_id, " +
+             "payment_status, dorm_batch_id, id_card, room_id, bed_number, check_in_date, status) " +
              "VALUES(#{studentNo}, #{name}, #{gender}, #{phone}, #{department}, #{className}, " +
+             "#{collegeId}, #{majorId}, #{paymentStatus}, #{dormBatchId}, " +
              "#{idCard}, #{roomId}, #{bedNumber}, #{checkInDate}, #{status})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Student student);
     
     @Update("UPDATE students SET student_no=#{studentNo}, name=#{name}, gender=#{gender}, " +
-             "phone=#{phone}, department=#{department}, class_name=#{className}, id_card=#{idCard}, " +
+             "phone=#{phone}, department=#{department}, class_name=#{className}, " +
+             "college_id=#{collegeId}, major_id=#{majorId}, payment_status=#{paymentStatus}, " +
+             "dorm_batch_id=#{dormBatchId}, id_card=#{idCard}, " +
              "room_id=#{roomId}, bed_number=#{bedNumber}, check_in_date=#{checkInDate}, " +
              "check_out_date=#{checkOutDate}, status=#{status} WHERE id=#{id}")
     int update(Student student);

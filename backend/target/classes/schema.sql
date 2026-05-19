@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS buildings (
     floors INT DEFAULT 6 COMMENT '楼层数',
     rooms_per_floor INT DEFAULT 20 COMMENT '每层房间数',
     gender_type VARCHAR(10) DEFAULT 'MIXED' COMMENT '性别类型: MALE, FEMALE, MIXED',
+    gender_limit VARCHAR(10) DEFAULT 'MIXED' COMMENT '性别限制: MALE/FEMALE/MIXED(通用)',
     manager VARCHAR(50) COMMENT '宿管姓名',
     manager_phone VARCHAR(20) COMMENT '宿管电话',
     remark VARCHAR(500) COMMENT '备注',
@@ -48,6 +49,11 @@ CREATE TABLE IF NOT EXISTS rooms (
     capacity INT DEFAULT 4 COMMENT '床位数',
     current_count INT DEFAULT 0 COMMENT '当前入住人数',
     status TINYINT DEFAULT 1 COMMENT '状态: 1可用, 0停用',
+    room_type VARCHAR(20) DEFAULT '4人间' COMMENT '房间规格(如4人间/2人间)',
+    window_beds_count INT DEFAULT 2 COMMENT '靠窗床位数量',
+    corridor_beds_count INT DEFAULT 2 COMMENT '靠走廊床位数量',
+    special_tag VARCHAR(50) COMMENT '特殊标签(无障碍/伤病员)',
+    is_active TINYINT DEFAULT 1 COMMENT '是否启用(1是/0否)',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (building_id) REFERENCES buildings(id) ON DELETE CASCADE,
@@ -63,6 +69,10 @@ CREATE TABLE IF NOT EXISTS students (
     phone VARCHAR(20) COMMENT '联系电话',
     department VARCHAR(100) COMMENT '院系',
     class_name VARCHAR(50) COMMENT '班级',
+    college_id INT COMMENT '所属学院ID',
+    major_id INT COMMENT '所属专业ID',
+    payment_status VARCHAR(10) DEFAULT 'unpaid' COMMENT '缴费状态: paid/unpaid',
+    dorm_batch_id INT COMMENT '参与选宿批次ID',
     id_card VARCHAR(18) COMMENT '身份证号',
     room_id BIGINT COMMENT '入住房间ID',
     bed_number VARCHAR(10) COMMENT '床位号',
@@ -191,6 +201,9 @@ CREATE TABLE IF NOT EXISTS check_rules (
     is_default TINYINT DEFAULT 0 COMMENT '是否默认规则',
     status TINYINT DEFAULT 1 COMMENT '状态: 1启用, 0禁用',
     remark VARCHAR(500) COMMENT '备注',
+    allowed_latitude DECIMAL(10,7) COMMENT '允许打卡纬度',
+    allowed_longitude DECIMAL(10,7) COMMENT '允许打卡经度',
+    allowed_radius INT DEFAULT 500 COMMENT '允许范围半径(米)',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (building_id) REFERENCES buildings(id) ON DELETE SET NULL
@@ -229,24 +242,229 @@ CREATE TABLE IF NOT EXISTS announcements (
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公告表';
 
+-- 安全卫生检查计划表
+CREATE TABLE IF NOT EXISTS inspection_plans (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL COMMENT '计划名称',
+    description VARCHAR(500) COMMENT '计划描述',
+    inspection_type VARCHAR(20) NOT NULL COMMENT '检查类型: SAFETY-安全检查, HYGIENE-卫生检查, COMPREHENSIVE-综合检查',
+    status VARCHAR(20) DEFAULT 'DRAFT' COMMENT '状态: DRAFT-草稿, SCHEDULED-已安排, IN_PROGRESS-进行中, COMPLETED-已完成, CANCELLED-已取消',
+    scheduled_date DATE COMMENT '计划检查日期',
+    building_ids VARCHAR(500) COMMENT '检查楼栋ID列表，逗号分隔',
+    inspector_ids VARCHAR(500) COMMENT '检查人员ID列表，逗号分隔',
+    total_rooms INT DEFAULT 0 COMMENT '总房间数',
+    completed_rooms INT DEFAULT 0 COMMENT '已完成房间数',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='安全卫生检查计划表';
+
+-- 安全卫生检查记录表
+CREATE TABLE IF NOT EXISTS inspection_records (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    plan_id BIGINT COMMENT '关联计划ID',
+    building_id BIGINT NOT NULL COMMENT '楼栋ID',
+    room_id BIGINT NOT NULL COMMENT '房间ID',
+    inspector_id BIGINT NOT NULL COMMENT '检查人ID',
+    inspector_name VARCHAR(50) COMMENT '检查人姓名',
+    inspection_time DATETIME NOT NULL COMMENT '检查时间',
+    overall_score DECIMAL(5,2) COMMENT '总评分',
+    result VARCHAR(20) DEFAULT 'PASS' COMMENT '检查结果: PASS-合格, FAIL-不合格',
+    items_json TEXT COMMENT '检查项详情JSON',
+    photos VARCHAR(1000) COMMENT '照片URL列表，逗号分隔',
+    remark TEXT COMMENT '备注',
+    need_rectification TINYINT DEFAULT 0 COMMENT '是否需要整改: 0否, 1是',
+    rectification_status VARCHAR(20) DEFAULT 'NONE' COMMENT '整改状态: NONE-无需整改, PENDING-待整改, COMPLETED-已整改, VERIFIED-已核实',
+    rectification_deadline DATE COMMENT '整改截止日期',
+    rectification_photos VARCHAR(1000) COMMENT '整改后照片URL列表',
+    rectification_time DATETIME COMMENT '整改完成时间',
+    verified_by VARCHAR(50) COMMENT '核实人',
+    verified_time DATETIME COMMENT '核实时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (plan_id) REFERENCES inspection_plans(id) ON DELETE SET NULL,
+    FOREIGN KEY (building_id) REFERENCES buildings(id) ON DELETE CASCADE,
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='安全卫生检查记录表';
+
+-- ================================================================
+-- 智能选宿模块表
+-- ================================================================
+
+-- 学院表
+CREATE TABLE IF NOT EXISTS college (
+    id          INT           PRIMARY KEY AUTO_INCREMENT,
+    name        VARCHAR(100)  NOT NULL COMMENT '学院名称',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学院表';
+
+-- 专业表
+CREATE TABLE IF NOT EXISTS major (
+    id          INT           PRIMARY KEY AUTO_INCREMENT,
+    name        VARCHAR(100)  NOT NULL COMMENT '专业名称',
+    college_id  INT           NOT NULL COMMENT '所属学院ID',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (college_id) REFERENCES college(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='专业表';
+
+-- 床位表
+CREATE TABLE IF NOT EXISTS bed (
+    id          BIGINT        PRIMARY KEY AUTO_INCREMENT,
+    bed_number  VARCHAR(10)   NOT NULL COMMENT '床位编号(A/B/C/D)',
+    room_id     BIGINT        NOT NULL COMMENT '所属房间ID',
+    bed_type    VARCHAR(10)   NOT NULL DEFAULT 'corridor' COMMENT '床型: window(靠窗)/corridor(靠走廊)',
+    is_occupied TINYINT       DEFAULT 0        COMMENT '是否已被占用(0空/1占)',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_room_bed (room_id, bed_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='床位表';
+
+-- 选宿批次表
+CREATE TABLE IF NOT EXISTS dorm_batch (
+    id                INT           PRIMARY KEY AUTO_INCREMENT,
+    name              VARCHAR(100)  NOT NULL COMMENT '批次名称(如"计算机学院2026级")',
+    college_id        INT           NOT NULL COMMENT '绑定的学院ID',
+    start_time        DATETIME      COMMENT '问卷开始时间',
+    end_time          DATETIME      COMMENT '问卷结束时间',
+    confirm_deadline  DATETIME      COMMENT '确认截止时间',
+    max_reallocation  INT           DEFAULT 1       COMMENT '允许重分配最大次数',
+    allow_mix_major   TINYINT       DEFAULT 0       COMMENT '是否允许跨专业混住(0否/1是)',
+    major_bonus       INT           DEFAULT 10      COMMENT '同专业匹配加分值',
+    prefer_same_floor TINYINT       DEFAULT 1       COMMENT '是否优先同楼层分配(0否/1是)',
+    match_status      VARCHAR(20)   DEFAULT 'pending' COMMENT '批次状态: pending/running/finished',
+    create_time       DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    update_time       DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (college_id) REFERENCES college(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='选宿批次表';
+
+-- 批次房源池关联表
+CREATE TABLE IF NOT EXISTS batch_room (
+    id          BIGINT        PRIMARY KEY AUTO_INCREMENT,
+    batch_id    INT           NOT NULL COMMENT '批次ID',
+    room_id     BIGINT        NOT NULL COMMENT '房间ID',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (batch_id) REFERENCES dorm_batch(id) ON DELETE CASCADE,
+    FOREIGN KEY (room_id)  REFERENCES rooms(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_batch_room (batch_id, room_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='批次房源池关联表';
+
+-- 问卷题目表
+CREATE TABLE IF NOT EXISTS questionnaire (
+    id            INT           PRIMARY KEY AUTO_INCREMENT,
+    question_text VARCHAR(255)  NOT NULL COMMENT '题目内容',
+    question_type VARCHAR(10)   NOT NULL DEFAULT 'match' COMMENT '类型: match(匹配类)/bed(床位类)',
+    is_required   TINYINT       DEFAULT 1        COMMENT '是否必填(0否/1是)',
+    weight        INT           DEFAULT 1        COMMENT '权重系数',
+    is_active     TINYINT       DEFAULT 1        COMMENT '是否启用(0否/1是)',
+    create_time   DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    update_time   DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='问卷题目表';
+
+-- 题目选项表
+CREATE TABLE IF NOT EXISTS question_option (
+    id           INT           PRIMARY KEY AUTO_INCREMENT,
+    q_id         INT           NOT NULL COMMENT '所属题目ID',
+    option_text  VARCHAR(100)  NOT NULL COMMENT '选项文本(如"早睡")',
+    option_value INT           DEFAULT 0        COMMENT '选项匹配值(相同得该分值)',
+    FOREIGN KEY (q_id) REFERENCES questionnaire(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='题目选项表';
+
+-- 新生答案表
+CREATE TABLE IF NOT EXISTS student_answer (
+    id          BIGINT        PRIMARY KEY AUTO_INCREMENT,
+    student_id  BIGINT        NOT NULL COMMENT '学生ID(关联students.id)',
+    q_id        INT           NOT NULL COMMENT '题目ID',
+    option_id   INT           NOT NULL COMMENT '选择的选项ID',
+    submit_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '提交时间',
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+    FOREIGN KEY (q_id)       REFERENCES questionnaire(id) ON DELETE CASCADE,
+    FOREIGN KEY (option_id)  REFERENCES question_option(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_student_question (student_id, q_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='新生答案表';
+
+-- 室友组表
+CREATE TABLE IF NOT EXISTS roommate_group (
+    id          BIGINT        PRIMARY KEY AUTO_INCREMENT,
+    batch_id    INT           NOT NULL COMMENT '所属批次ID',
+    room_id     BIGINT        COMMENT '分配的宿舍ID',
+    member_ids  VARCHAR(500)  COMMENT '成员学生ID列表(逗号分隔,对应students.id)',
+    create_time DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (batch_id) REFERENCES dorm_batch(id) ON DELETE CASCADE,
+    FOREIGN KEY (room_id)  REFERENCES rooms(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='室友组表';
+
+-- 分配结果表
+CREATE TABLE IF NOT EXISTS allocation_result (
+    id                BIGINT        PRIMARY KEY AUTO_INCREMENT,
+    student_id        BIGINT        NOT NULL COMMENT '学生ID(关联students.id)',
+    batch_id          INT           NOT NULL COMMENT '批次ID',
+    roommate_group_id BIGINT        COMMENT '室友组ID',
+    room_id           BIGINT        COMMENT '分配的宿舍ID',
+    bed_id            BIGINT        COMMENT '分配的床位ID',
+    match_score       DECIMAL(5,2)  DEFAULT 0.00 COMMENT '匹配度得分',
+    status            VARCHAR(20)   DEFAULT 'recommended' COMMENT '状态: recommended/confirmed/auto_confirmed/manual_assigned/adjusted',
+    created_at        DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    updated_at        DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id)        REFERENCES students(id) ON DELETE CASCADE,
+    FOREIGN KEY (batch_id)          REFERENCES dorm_batch(id) ON DELETE CASCADE,
+    FOREIGN KEY (roommate_group_id) REFERENCES roommate_group(id) ON DELETE SET NULL,
+    FOREIGN KEY (room_id)           REFERENCES rooms(id) ON DELETE SET NULL,
+    FOREIGN KEY (bed_id)            REFERENCES bed(id) ON DELETE SET NULL,
+    UNIQUE KEY uk_student_batch (student_id, batch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分配结果表';
+
+-- 操作日志表
+CREATE TABLE IF NOT EXISTS operation_log (
+    id            BIGINT        PRIMARY KEY AUTO_INCREMENT,
+    student_id    BIGINT        COMMENT '被操作学生ID(关联students.id)',
+    operator_type VARCHAR(20)   NOT NULL COMMENT '操作者类型: student/admin/system',
+    operator_id   VARCHAR(50)   COMMENT '操作者标识(学生学号或管理员用户名)',
+    action        VARCHAR(50)   NOT NULL COMMENT '动作描述(确认宿舍/智能重匹配/手动调换/管理员修改)',
+    detail        TEXT          COMMENT '操作详情JSON',
+    create_time   DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
+
+-- 通知记录表
+CREATE TABLE IF NOT EXISTS notification (
+    id           BIGINT        PRIMARY KEY AUTO_INCREMENT,
+    recipient_id BIGINT        COMMENT '接收学生ID(关联students.id)',
+    batch_id     INT           COMMENT '所属批次ID',
+    type         VARCHAR(30)   NOT NULL COMMENT '通知类型(推荐生成/确认提醒/分配结果)',
+    content      TEXT          COMMENT '通知内容',
+    channel      VARCHAR(10)   DEFAULT 'inner' COMMENT '发送渠道: sms/email/inner',
+    status       VARCHAR(10)   DEFAULT 'pending' COMMENT '发送状态: pending/sent/failed',
+    create_time  DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (recipient_id) REFERENCES students(id) ON DELETE SET NULL,
+    FOREIGN KEY (batch_id)     REFERENCES dorm_batch(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通知记录表';
+
+-- ================================================================
+-- 初始数据
+-- ================================================================
+
 -- 插入默认管理员账号（密码: admin123）
-INSERT IGNORE INTO users (username, password, nickname, role, status) 
+INSERT IGNORE INTO users (username, password, nickname, role, status)
 VALUES ('admin', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iKTx5.Z5CfF8pMKBvKBhQ0Uz9DHy', '系统管理员', 'admin', 1);
 
 -- 插入测试楼栋
-INSERT IGNORE INTO buildings (name, floors, rooms_per_floor, gender_type, manager, manager_phone) VALUES
-('1号楼', 6, 20, 'MALE', '张三', '13800000001'),
-('2号楼', 6, 20, 'FEMALE', '李四', '13800000002');
+INSERT IGNORE INTO buildings (name, floors, rooms_per_floor, gender_type, gender_limit, manager, manager_phone) VALUES
+('1号楼', 6, 20, 'MALE', 'MALE', '张三', '13800000001'),
+('2号楼', 6, 20, 'FEMALE', 'FEMALE', '李四', '13800000002');
 
 -- 插入测试房间（每栋楼每层5个房间作为示例）
-INSERT IGNORE INTO rooms (building_id, room_number, floor, capacity, current_count, status)
-SELECT 
+INSERT IGNORE INTO rooms (building_id, room_number, floor, capacity, current_count, status, room_type, window_beds_count, corridor_beds_count, is_active)
+SELECT
     b.id,
     CONCAT(LPAD(f.FLOOR, 2, '0'), LPAD(rn, 2, '0')) as room_number,
     f.FLOOR,
     4 as capacity,
     0 as current_count,
-    1 as status
+    1 as status,
+    '4人间' as room_type,
+    2 as window_beds_count,
+    2 as corridor_beds_count,
+    1 as is_active
 FROM buildings b
 CROSS JOIN (
     SELECT 1 as FLOOR UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6
@@ -259,3 +477,22 @@ CROSS JOIN (
 INSERT IGNORE INTO announcements (title, content, type, status, publisher_name, publish_time, view_count, is_top) VALUES
 ('欢迎使用宿舍管理系统', '本系统用于管理学生宿舍信息，包括楼栋、房间、学生入住、访客登记、报修等功能。', 1, 1, 'admin', NOW(), 0, 0),
 ('宿舍安全须知', '请注意用电安全，禁止使用大功率电器。访客请在规定时间内登记来访。', 2, 1, 'admin', NOW(), 0, 1);
+
+-- 示例学院
+INSERT IGNORE INTO college (id, name) VALUES
+(1, '计算机与人工智能学院'),
+(2, '信息科学与技术学院'),
+(3, '电气工程学院'),
+(4, '机械工程学院'),
+(5, '土木工程学院');
+
+-- 示例专业
+INSERT IGNORE INTO major (id, name, college_id) VALUES
+(1,  '计算机科学与技术',          1),
+(2,  '软件工程',                  1),
+(3,  '人工智能',                  1),
+(4,  '通信工程',                  2),
+(5,  '电子信息工程',              2),
+(6,  '电气工程及其自动化',        3),
+(7,  '机械设计制造及其自动化',    4),
+(8,  '土木工程',                  5);

@@ -30,14 +30,17 @@ public interface RoomMapper {
     Room findByBuildingAndNumber(@Param("buildingId") Long buildingId, 
                                   @Param("roomNumber") String roomNumber);
     
-    @Insert("INSERT INTO rooms(building_id, room_number, floor, capacity, current_count, status) " +
-             "VALUES(#{buildingId}, #{roomNumber}, #{floor}, #{capacity}, #{currentCount}, #{status})")
+    @Insert("INSERT INTO rooms(building_id, room_number, floor, capacity, current_count, status, " +
+             "room_type, window_beds_count, corridor_beds_count, special_tag, is_active) " +
+             "VALUES(#{buildingId}, #{roomNumber}, #{floor}, #{capacity}, #{currentCount}, #{status}, " +
+             "#{roomType}, #{windowBedsCount}, #{corridorBedsCount}, #{specialTag}, #{isActive})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Room room);
     
     @Update("UPDATE rooms SET building_id=#{buildingId}, room_number=#{roomNumber}, " +
              "floor=#{floor}, capacity=#{capacity}, current_count=#{currentCount}, " +
-             "status=#{status} WHERE id=#{id}")
+             "status=#{status}, room_type=#{roomType}, window_beds_count=#{windowBedsCount}, " +
+             "corridor_beds_count=#{corridorBedsCount}, special_tag=#{specialTag}, is_active=#{isActive} WHERE id=#{id}")
     int update(Room room);
     
     @Delete("DELETE FROM rooms WHERE id = #{id}")

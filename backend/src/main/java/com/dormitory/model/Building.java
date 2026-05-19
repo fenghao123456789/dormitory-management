@@ -10,6 +10,7 @@ public class Building {
     private Integer floors;        // 楼层数
     private Integer roomsPerFloor; // 每层房间数
     private String genderType;     // MALE, FEMALE, MIXED
+    private String genderLimit;    // 性别限制: MALE/FEMALE/MIXED(通用)
     private String manager;        // 宿管姓名
     private String managerPhone;   // 宿管电话
     private String remark;         // 备注

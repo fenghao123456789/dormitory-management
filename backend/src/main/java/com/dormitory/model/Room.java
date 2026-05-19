@@ -12,7 +12,12 @@ public class Room {
     private Integer capacity;       // 容纳人数（床位数）
     private Integer currentCount;   // 当前入住人数
     private Integer status;         // 1可用, 0停用
-    
+    private String roomType;        // 房间规格(如4人间/2人间)
+    private Integer windowBedsCount;    // 靠窗床位数量
+    private Integer corridorBedsCount;  // 靠走廊床位数量
+    private String specialTag;      // 特殊标签(无障碍/伤病员)
+    private Integer isActive;       // 是否启用(1是/0否)
+
     // 关联字段
     private String buildingName;    // 楼栋名称（查询时填充）
     

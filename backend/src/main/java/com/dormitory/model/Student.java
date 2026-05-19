@@ -11,7 +11,11 @@ public class Student {
     private String gender;         // 性别：男/女
     private String phone;          // 联系电话
     private String department;     // 院系
-    String className;        // 班级（className是Java关键字，所以用class_name映射）
+    private String className;      // 班级
+    private Integer collegeId;     // 所属学院ID
+    private Integer majorId;       // 所属专业ID
+    private String paymentStatus;  // 缴费状态: paid/unpaid
+    private Integer dormBatchId;   // 参与选宿批次ID
     private String idCard;         // 身份证号
     private Long roomId;           // 入住房间ID
     private String bedNumber;      // 床位号
