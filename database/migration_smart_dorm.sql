@@ -9,6 +9,9 @@
 
 USE dormitory;
 
+-- 确保使用 utf8mb4 编码，避免中文字符乱码
+SET NAMES utf8mb4;
+
 
 -- ================================================================
 -- 辅助存储过程: 安全添加列 (幂等)
@@ -43,45 +46,75 @@ DELIMITER ;
 -- ================================================================
 
 -- 1. buildings 表增加 gender_limit 字段
-CALL add_column_if_missing('buildings', 'gender_limit',
-    "VARCHAR(10) DEFAULT 'MIXED' COMMENT '性别限制: MALE/FEMALE/MIXED(通用)' AFTER gender_type");
+SET @cd = 'VARCHAR(10) DEFAULT ''MIXED'' COMMENT ''性别限制: MALE/FEMALE/MIXED(通用)'' AFTER gender_type';
+CALL add_column_if_missing('buildings', 'gender_limit', @cd);
+-- 修复过往非 utf8mb4 连接导致的 COMMENT 乱码
+SET @col_exists = (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'buildings' AND COLUMN_NAME = 'gender_limit');
+SET @sql = IF(@col_exists > 0,
+    CONCAT('ALTER TABLE buildings MODIFY COLUMN gender_limit ', @cd),
+    'SELECT 1 AS skipped');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 UPDATE buildings SET gender_limit = gender_type WHERE gender_limit IS NULL;
 
 
 -- 2. rooms 表增加智能选宿相关字段
-CALL add_column_if_missing('rooms', 'room_type',
-    "VARCHAR(20) DEFAULT '4人间' COMMENT '房间规格(如4人间/2人间)' AFTER status");
-CALL add_column_if_missing('rooms', 'window_beds_count',
-    "INT DEFAULT 2 COMMENT '靠窗床位数量' AFTER room_type");
-CALL add_column_if_missing('rooms', 'corridor_beds_count',
-    "INT DEFAULT 2 COMMENT '靠走廊床位数量' AFTER window_beds_count");
-CALL add_column_if_missing('rooms', 'special_tag',
-    "VARCHAR(50) COMMENT '特殊标签(无障碍/伤病员)' AFTER corridor_beds_count");
-CALL add_column_if_missing('rooms', 'is_active',
-    "TINYINT DEFAULT 1 COMMENT '是否启用(1是/0否)' AFTER special_tag");
+SET @cd = 'VARCHAR(20) DEFAULT ''4人间'' COMMENT ''房间规格(如4人间/2人间)'' AFTER status';
+CALL add_column_if_missing('rooms', 'room_type', @cd);
+SET @cd = 'INT DEFAULT 2 COMMENT ''靠窗床位数量'' AFTER room_type';
+CALL add_column_if_missing('rooms', 'window_beds_count', @cd);
+SET @cd = 'INT DEFAULT 2 COMMENT ''靠走廊床位数量'' AFTER window_beds_count';
+CALL add_column_if_missing('rooms', 'corridor_beds_count', @cd);
+SET @cd = 'VARCHAR(50) COMMENT ''特殊标签(无障碍/伤病员)'' AFTER corridor_beds_count';
+CALL add_column_if_missing('rooms', 'special_tag', @cd);
+SET @cd = 'TINYINT DEFAULT 1 COMMENT ''是否启用(1是/0否)'' AFTER special_tag';
+CALL add_column_if_missing('rooms', 'is_active', @cd);
 
 -- 已有房间默认启用
 UPDATE rooms SET is_active = 1 WHERE is_active IS NULL;
 
 
 -- 3. students 表增加学院/专业/缴费/批次字段
-CALL add_column_if_missing('students', 'college_id',
-    "INT COMMENT '所属学院ID' AFTER class_name");
-CALL add_column_if_missing('students', 'major_id',
-    "INT COMMENT '所属专业ID' AFTER college_id");
-CALL add_column_if_missing('students', 'payment_status',
-    "VARCHAR(10) DEFAULT 'unpaid' COMMENT '缴费状态: paid/unpaid' AFTER major_id");
-CALL add_column_if_missing('students', 'dorm_batch_id',
-    "INT COMMENT '参与选宿批次ID' AFTER payment_status");
+SET @cd = 'INT COMMENT ''所属学院ID'' AFTER class_name';
+CALL add_column_if_missing('students', 'college_id', @cd);
+SET @cd = 'INT COMMENT ''所属专业ID'' AFTER college_id';
+CALL add_column_if_missing('students', 'major_id', @cd);
+SET @cd = 'VARCHAR(10) DEFAULT ''unpaid'' COMMENT ''缴费状态: paid/unpaid'' AFTER major_id';
+CALL add_column_if_missing('students', 'payment_status', @cd);
+SET @cd = 'INT COMMENT ''参与选宿批次ID'' AFTER payment_status';
+CALL add_column_if_missing('students', 'dorm_batch_id', @cd);
+-- 增加 user_id 关联 users 表
+SET @cd = 'BIGINT COMMENT ''关联用户ID'' AFTER id_card';
+CALL add_column_if_missing('students', 'user_id', @cd);
+-- 外键约束：user_id -> users.id（幂等）
+SET @fk_exists = (SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'students' AND CONSTRAINT_NAME = 'fk_student_user');
+SET @sql = IF(@fk_exists = 0,
+    'ALTER TABLE students ADD CONSTRAINT fk_student_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL',
+    'SELECT 1 AS skipped');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+-- 唯一约束：一个学生只能注册一个账号（幂等）
+SET @uk_exists = (SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'students' AND INDEX_NAME = 'uk_user_id');
+SET @sql = IF(@uk_exists = 0,
+    'ALTER TABLE students ADD UNIQUE INDEX uk_user_id (user_id)',
+    'SELECT 1 AS skipped');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 
 -- 4. check_rules 表增加位置验证字段 (若已执行 migration_add_location.sql 可跳过)
-CALL add_column_if_missing('check_rules', 'allowed_latitude',
-    "DECIMAL(10,7) COMMENT '允许打卡纬度' AFTER remark");
-CALL add_column_if_missing('check_rules', 'allowed_longitude',
-    "DECIMAL(10,7) COMMENT '允许打卡经度' AFTER allowed_latitude");
-CALL add_column_if_missing('check_rules', 'allowed_radius',
-    "INT DEFAULT 500 COMMENT '允许范围半径(米)' AFTER allowed_longitude");
+SET @cd = 'DECIMAL(10,7) COMMENT ''允许打卡纬度'' AFTER remark';
+CALL add_column_if_missing('check_rules', 'allowed_latitude', @cd);
+SET @cd = 'DECIMAL(10,7) COMMENT ''允许打卡经度'' AFTER allowed_latitude';
+CALL add_column_if_missing('check_rules', 'allowed_longitude', @cd);
+SET @cd = 'INT DEFAULT 500 COMMENT ''允许范围半径(米)'' AFTER allowed_longitude';
+CALL add_column_if_missing('check_rules', 'allowed_radius', @cd);
 
 
 -- ================================================================

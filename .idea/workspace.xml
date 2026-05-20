@@ -4,41 +4,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b469a163-0491-469d-8d4c-d619fa2dc4b6" name="更改" comment="">
+    <list default="true" id="b469a163-0491-469d-8d4c-d619fa2dc4b6" name="更改" comment="修复了加更新数据库后无法启动后端的问题">
       <change beforePath="$PROJECT_DIR$/.claude/settings.local.json" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/settings.local.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/BuildingMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/BuildingMapper.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/RoomMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/RoomMapper.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/StudentMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/mapper/StudentMapper.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Building.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Building.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Room.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Room.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Student.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/dormitory/model/Student.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/resources/application.yml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/src/main/resources/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/resources/schema.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/application.yml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/BuildingMapper.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/BuildingMapper.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/RoomMapper.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/RoomMapper.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/StudentMapper.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/mapper/StudentMapper.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Announcement.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Announcement.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Building.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Building.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckException.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckException.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckInRecord.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckInRecord.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckRule.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/CheckRule.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/LeaveRequest.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/LeaveRequest.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Repair.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Repair.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Room.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Room.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Student.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Student.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/User.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/User.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/UtilityFee.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/UtilityFee.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Visitor.class" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/com/dormitory/model/Visitor.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/classes/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/classes/schema.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar.original" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/dormitory-management-1.0.0.jar.original" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/backend/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/database/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/database/schema.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/database/migration_smart_dorm.sql" beforeDir="false" afterPath="$PROJECT_DIR$/database/migration_smart_dorm.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -62,22 +32,25 @@
     </excluded-from-favorite>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPEN",
-    "assignee": "fenghao123456789"
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;fenghao123456789&quot;
   }
-}]]></component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "git@github.com:fenghao123456789/dormitory-management.git",
-    "accountId": "f4b73725-f229-4c16-a46d-62a3a30ff9f0"
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;git@github.com:fenghao123456789/dormitory-management.git&quot;,
+    &quot;accountId&quot;: &quot;f4b73725-f229-4c16-a46d-62a3a30ff9f0&quot;
   }
-}]]></component>
+}</component>
   <component name="KubernetesApiPersistence">{}</component>
   <component name="KubernetesApiProvider">{
   &quot;isMigrated&quot;: true
 }</component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
+  </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 3
 }</component>
@@ -107,6 +80,7 @@
     "project.structure.last.edited": "项目",
     "project.structure.proportion": "0.15",
     "project.structure.side.proportion": "0.0",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
     "vue.rearranger.settings.migration": "true",
     "数据库脚本.migration_add_location.sql.executor": "Run",
     "数据库脚本.schema.sql.executor": "Run"
@@ -170,8 +144,20 @@
       <workItem from="1778488054464" duration="595000" />
       <workItem from="1778491665791" duration="139000" />
       <workItem from="1778491866980" duration="7440000" />
-      <workItem from="1779204005347" duration="2061000" />
+      <workItem from="1779204005347" duration="3773000" />
+      <workItem from="1779271410906" duration="682000" />
+      <workItem from="1779275070365" duration="42000" />
+      <workItem from="1779290775906" duration="3734000" />
     </task>
+    <task id="LOCAL-00001" summary="修复了加更新数据库后无法启动后端的问题">
+      <option name="closed" value="true" />
+      <created>1779207288371</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1779207288371</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -187,5 +173,9 @@
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="修复了加更新数据库后无法启动后端的问题" />
+    <option name="LAST_COMMIT_MESSAGE" value="修复了加更新数据库后无法启动后端的问题" />
   </component>
 </project>

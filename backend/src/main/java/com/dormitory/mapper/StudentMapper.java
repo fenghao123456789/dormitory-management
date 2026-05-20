@@ -61,6 +61,12 @@ public interface StudentMapper {
     
     @Delete("DELETE FROM students WHERE id = #{id}")
     int deleteById(Long id);
+
+    @Update("UPDATE students SET user_id = #{userId} WHERE id = #{id}")
+    int updateUserId(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Select("SELECT COUNT(*) FROM students WHERE user_id = #{userId}")
+    int countByUserId(Long userId);
     
     @Select("SELECT COUNT(*) FROM students WHERE room_id = #{roomId} AND status = 1")
     int countByRoomId(Long roomId);

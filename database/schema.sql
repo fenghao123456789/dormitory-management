@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS students (
     payment_status VARCHAR(10) DEFAULT 'unpaid' COMMENT '缴费状态: paid/unpaid',
     dorm_batch_id INT COMMENT '参与选宿批次ID',
     id_card VARCHAR(18) COMMENT '身份证号',
+    user_id BIGINT COMMENT '关联用户ID',
     room_id BIGINT COMMENT '入住房间ID',
     bed_number VARCHAR(10) COMMENT '床位号',
     check_in_date DATETIME COMMENT '入住日期',
@@ -81,7 +82,9 @@ CREATE TABLE IF NOT EXISTS students (
     status TINYINT DEFAULT 1 COMMENT '状态: 1在住, 0已退宿',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    UNIQUE KEY uk_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学生表';
 
 -- 访客表

@@ -17,6 +17,7 @@ public class Student {
     private String paymentStatus;  // 缴费状态: paid/unpaid
     private Integer dormBatchId;   // 参与选宿批次ID
     private String idCard;         // 身份证号
+    private Long userId;           // 关联用户ID
     private Long roomId;           // 入住房间ID
     private String bedNumber;      // 床位号
     private LocalDateTime checkInDate;   // 入住日期

@@ -8,7 +8,8 @@
       "Bash(java -jar target/*.jar)",
       "Read(//c/Users/12479/.m2/**)",
       "Read(//c/Program Files \\(x86\\)/**)",
-      "Read(//d/Program Files/**)"
+      "Read(//d/Program Files/**)",
+      "Bash(mysql *)"
     ]
   }
 }
