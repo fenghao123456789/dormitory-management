@@ -144,7 +144,7 @@ const rules = {
 
 const isAdmin = computed(() => {
   const user = JSON.parse(localStorage.getItem('user') || '{}')
-  return user.role === 'ADMIN'
+  return user.role?.toUpperCase() === 'ADMIN'
 })
 
 const getBuildingName = (buildingId) => {

@@ -59,6 +59,17 @@
           <el-icon><Coin /></el-icon>
           <span>水电费用</span>
         </el-menu-item>
+
+        <el-sub-menu index="dorm-selection">
+          <template #title>
+            <el-icon><Monitor /></el-icon>
+            <span>选宿系统</span>
+          </template>
+          <el-menu-item index="/student/dorm-selection">
+            <el-icon><Document /></el-icon>
+            <span>问卷填写</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
     
@@ -147,7 +158,8 @@ import {
   ArrowDown,
   User,
   Lock,
-  SwitchButton
+  SwitchButton,
+  Monitor
 } from '@element-plus/icons-vue'
 
 const router = useRouter()

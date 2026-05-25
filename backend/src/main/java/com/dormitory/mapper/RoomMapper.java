@@ -60,4 +60,13 @@ public interface RoomMapper {
     
     @Select("SELECT COUNT(*) FROM rooms WHERE current_count > 0")
     int countOccupied();
+
+    @Select("SELECT COUNT(*) FROM rooms WHERE current_count = 0")
+    int countFree();
+
+    @Select("SELECT COUNT(*) FROM rooms WHERE current_count > 0 AND current_count < capacity")
+    int countPartial();
+
+    @Select("SELECT COUNT(*) FROM rooms WHERE current_count = capacity AND current_count > 0")
+    int countFull();
 }

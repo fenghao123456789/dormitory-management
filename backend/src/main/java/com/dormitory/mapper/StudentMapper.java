@@ -67,6 +67,13 @@ public interface StudentMapper {
 
     @Select("SELECT COUNT(*) FROM students WHERE user_id = #{userId}")
     int countByUserId(Long userId);
+
+    @Select("SELECT s.*, r.room_number, b.name as building_name " +
+            "FROM students s " +
+            "LEFT JOIN rooms r ON s.room_id = r.id " +
+            "LEFT JOIN buildings b ON r.building_id = b.id " +
+            "WHERE s.user_id = #{userId}")
+    Student findByUserId(Long userId);
     
     @Select("SELECT COUNT(*) FROM students WHERE room_id = #{roomId} AND status = 1")
     int countByRoomId(Long roomId);

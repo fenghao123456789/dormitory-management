@@ -48,10 +48,13 @@ public class DashboardController {
         
         // 房间统计
         int totalRooms = roomMapper.count();
-        int occupiedRooms = roomMapper.countOccupied();
-        data.put("totalRooms", totalRooms);
-        data.put("occupiedRooms", occupiedRooms);
-        data.put("vacantRooms", totalRooms - occupiedRooms);
+        int freeRooms = roomMapper.countFree();
+        int partialRooms = roomMapper.countPartial();
+        int fullRooms = roomMapper.countFull();
+        data.put("roomCount", totalRooms);
+        data.put("freeRooms", freeRooms);
+        data.put("partialRooms", partialRooms);
+        data.put("fullRooms", fullRooms);
         
         // 学生统计
         int studentCount = studentMapper.count();

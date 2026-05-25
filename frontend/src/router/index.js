@@ -198,6 +198,12 @@ const routes = [
         name: 'StudentProfile',
         component: () => import('../views/Profile.vue'),
         meta: { title: '个人信息', roles: ['student'] }
+      },
+      {
+        path: 'dorm-selection',
+        name: 'StudentDormSelection',
+        component: () => import('../views/DormSelection.vue'),
+        meta: { title: '选宿问卷', roles: ['student'] }
       }
     ]
   },
