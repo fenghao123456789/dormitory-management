@@ -97,6 +97,30 @@ const routes = [
         meta: { title: '请假审批', roles: ['admin'] }
       },
       {
+        path: 'college-major',
+        name: 'AdminCollegeMajor',
+        component: () => import('../views/CollegeMajorManagement.vue'),
+        meta: { title: '学院专业管理', roles: ['admin'] }
+      },
+      {
+        path: 'questionnaires',
+        name: 'AdminQuestionnaires',
+        component: () => import('../views/QuestionnaireManagement.vue'),
+        meta: { title: '问卷管理', roles: ['admin'] }
+      },
+      {
+        path: 'dorm-batches',
+        name: 'AdminDormBatches',
+        component: () => import('../views/DormBatchManagement.vue'),
+        meta: { title: '批次管理', roles: ['admin'] }
+      },
+      {
+        path: 'batch-rooms',
+        name: 'AdminBatchRooms',
+        component: () => import('../views/BatchRoomAllocation.vue'),
+        meta: { title: '房源划拨', roles: ['admin'] }
+      },
+      {
         path: 'profile',
         name: 'AdminProfile',
         component: () => import('../views/Profile.vue'),

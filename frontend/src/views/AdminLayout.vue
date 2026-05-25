@@ -77,7 +77,30 @@
             <span>请假审批</span>
           </el-menu-item>
         </el-sub-menu>
-        
+
+        <el-sub-menu index="dorm-selection">
+          <template #title>
+            <el-icon><Monitor /></el-icon>
+            <span>智能选宿</span>
+          </template>
+          <el-menu-item index="/admin/college-major">
+            <el-icon><School /></el-icon>
+            <span>学院专业管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/questionnaires">
+            <el-icon><Document /></el-icon>
+            <span>问卷管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/dorm-batches">
+            <el-icon><Calendar /></el-icon>
+            <span>批次管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/batch-rooms">
+            <el-icon><Connection /></el-icon>
+            <span>房源划拨</span>
+          </el-menu-item>
+        </el-sub-menu>
+
         <el-menu-item index="/admin/announcements">
           <el-icon><Bell /></el-icon>
           <span>公告管理</span>
@@ -174,7 +197,10 @@ import {
   Stamp,
   Setting,
   Warning,
-  List
+  List,
+  Monitor,
+  Calendar,
+  Connection
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
