@@ -57,7 +57,14 @@
         </el-table-column>
         <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
+            <el-button
+              v-if="row.status === 1"
+              type="primary"
+              link
+              @click="handleEdit(row)"
+            >
+              编辑
+            </el-button>
             <el-button
               v-if="row.status === 1 && row.roomId"
               type="warning"
@@ -145,7 +152,24 @@
             placeholder="请选择楼栋和房间"
             clearable
             style="width: 100%;"
+            @change="onRoomChange"
           />
+        </el-form-item>
+        <el-form-item label="分配床位" prop="bedNumber" v-if="selectedRoomId">
+          <el-select
+            v-model="form.bedNumber"
+            placeholder="请选择床位"
+            clearable
+            style="width: 100%;"
+          >
+            <el-option
+              v-for="b in availableBeds"
+              :key="b.id"
+              :label="b.bedNumber + ' (' + (b.bedType === 'window' ? '靠窗' : '靠走廊') + ')'"
+              :value="b.bedNumber"
+              :disabled="b.isOccupied === 1"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="身份证号" prop="idCard">
           <el-input v-model="form.idCard" placeholder="请输入身份证号" />
@@ -261,9 +285,32 @@ const form = reactive({
   department: '',
   className: '',
   roomId: null,
+  bedNumber: null,
   idCard: '',
   address: ''
 })
+
+const availableBeds = ref([])
+const selectedRoomId = computed(() => {
+  if (Array.isArray(form.roomId)) {
+    return form.roomId[form.roomId.length - 1]
+  }
+  return form.roomId
+})
+
+const onRoomChange = async (val) => {
+  form.bedNumber = null
+  availableBeds.value = []
+  if (!val) return
+  const roomId = Array.isArray(val) ? val[val.length - 1] : val
+  if (!roomId) return
+  try {
+    const res = await getAvailableBeds(roomId)
+    availableBeds.value = res.data || []
+  } catch (error) {
+    console.error('加载床位列表失败')
+  }
+}
 
 const rules = {
   studentNo: [{ required: true, message: '请输入学号', trigger: 'blur' }],
@@ -464,15 +511,27 @@ const handleAdd = () => {
     department: '',
     className: '',
     roomId: null,
+    bedNumber: null,
     idCard: '',
     address: ''
   })
+  availableBeds.value = []
   dialogVisible.value = true
 }
 
 const handleEdit = (row) => {
   isEdit.value = true
+  Object.assign(form, {
+    id: null, studentNo: '', name: '', gender: '男',
+    phone: '', department: '', className: '',
+    roomId: null, bedNumber: null, idCard: '', address: ''
+  })
+  availableBeds.value = []
   Object.assign(form, row)
+  // 编辑时加载该房间的床位列表
+  if (row.roomId) {
+    onRoomChange(row.roomId)
+  }
   dialogVisible.value = true
 }
 
@@ -485,6 +544,10 @@ const handleSubmit = async () => {
     // 处理级联选择器的roomId（可能是数组）
     if (Array.isArray(data.roomId)) {
       data.roomId = data.roomId[data.roomId.length - 1]
+    }
+    // 没选床位时不发送 bedNumber
+    if (!data.bedNumber) {
+      delete data.bedNumber
     }
     
     if (isEdit.value) {

@@ -15,7 +15,7 @@ public class Student {
     private Integer collegeId;     // 所属学院ID
     private Integer majorId;       // 所属专业ID
     private String paymentStatus;  // 缴费状态: paid/unpaid
-    private Integer dormBatchId;   // 参与选宿批次ID
+    private Long dormBatchId;      // 参与选宿批次ID
     private String idCard;         // 身份证号
     private Long userId;           // 关联用户ID
     private Long roomId;           // 入住房间ID

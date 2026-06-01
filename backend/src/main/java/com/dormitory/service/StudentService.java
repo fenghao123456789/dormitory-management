@@ -57,34 +57,17 @@ public class StudentService {
         if (existing != null) {
             throw new RuntimeException("学号已存在");
         }
-        
-        // 如果分配了房间，检查房间是否有效
+
+        // 如果分配了房间，分配床位
         if (student.getRoomId() != null) {
-            Room room = roomMapper.findById(student.getRoomId());
-            if (room == null) {
-                throw new RuntimeException("房间不存在");
-            }
-            
-            // 检查房间是否已满
-            if (room.getCurrentCount() >= room.getCapacity()) {
-                throw new RuntimeException("房间已满，无法入住");
-            }
-            
-            // 检查性别匹配
-            Building building = buildingMapper.findById(room.getBuildingId());
-            if (!isGenderMatch(student.getGender(), building.getGenderType())) {
-                throw new RuntimeException("性别与楼栋类型不匹配");
-            }
-            
-            // 增加房间入住人数
-            roomMapper.incrementCount(room.getId());
+            assignRoomAndBed(student);
+        } else {
+            student.setStatus(1);
         }
-        
-        student.setStatus(1);
         if (student.getCheckInDate() == null) {
             student.setCheckInDate(LocalDateTime.now());
         }
-        
+
         studentMapper.insert(student);
         return student.getId();
     }
@@ -95,31 +78,131 @@ public class StudentService {
         if (existing == null) {
             throw new RuntimeException("学生不存在");
         }
-        
+        if (existing.getStatus() != 1) {
+            throw new RuntimeException("已退宿学生不能编辑");
+        }
+
         // 检查学号是否被其他学生使用
         Student duplicate = studentMapper.findByStudentNo(student.getStudentNo());
         if (duplicate != null && !duplicate.getId().equals(student.getId())) {
             throw new RuntimeException("学号已存在");
         }
-        
-        // 如果更换房间
-        if (student.getRoomId() != null && !student.getRoomId().equals(existing.getRoomId())) {
-            // 减少原房间人数
+
+        // 管理员清空了房间 → 自动退宿
+        if (student.getRoomId() == null && existing.getRoomId() != null) {
+            releaseStudentResources(existing);
+            student.setStatus(0);
+            student.setCheckOutDate(LocalDateTime.now());
+            student.setBedNumber(null);
+        }
+        // 更换房间
+        else if (student.getRoomId() != null && !student.getRoomId().equals(existing.getRoomId())) {
+            // 释放旧资源
             if (existing.getRoomId() != null) {
-                roomMapper.decrementCount(existing.getRoomId());
+                releaseStudentResources(existing);
             }
-            
-            // 增加新房间人数
-            Room newRoom = roomMapper.findById(student.getRoomId());
-            if (newRoom != null) {
-                if (newRoom.getCurrentCount() >= newRoom.getCapacity()) {
-                    throw new RuntimeException("新房间已满");
-                }
-                roomMapper.incrementCount(newRoom.getId());
+            // 分配新房间+床位
+            assignRoomAndBed(student);
+        }
+        // 同一房间但更换了床位
+        else if (student.getBedNumber() != null && !student.getBedNumber().equals(existing.getBedNumber())
+                && student.getRoomId() != null && student.getRoomId().equals(existing.getRoomId())) {
+            // 释放旧床位
+            if (existing.getBedNumber() != null) {
+                releaseBed(existing.getRoomId(), existing.getBedNumber());
+            }
+            // 占用新床位
+            Bed newBed = findBedByNumber(student.getRoomId(), student.getBedNumber());
+            if (newBed != null && newBed.getIsOccupied() == 1) {
+                throw new RuntimeException("床位 " + student.getBedNumber() + " 已被占用");
+            }
+            if (newBed != null) {
+                bedMapper.updateOccupied(newBed.getId(), 1);
             }
         }
-        
+
         studentMapper.update(student);
+    }
+
+    private void releaseStudentResources(Student student) {
+        if (student.getRoomId() != null) {
+            roomMapper.decrementCount(student.getRoomId());
+            if (student.getBedNumber() != null) {
+                releaseBed(student.getRoomId(), student.getBedNumber());
+            }
+        }
+    }
+
+    private void releaseBed(Long roomId, String bedNumber) {
+        List<Bed> beds = bedMapper.findByRoomId(roomId);
+        for (Bed bed : beds) {
+            if (bedNumber.equals(bed.getBedNumber())) {
+                bedMapper.updateOccupied(bed.getId(), 0);
+                break;
+            }
+        }
+    }
+
+    private Bed findBedByNumber(Long roomId, String bedNumber) {
+        List<Bed> beds = bedMapper.findByRoomId(roomId);
+        return beds.stream()
+                .filter(b -> bedNumber.equals(b.getBedNumber()))
+                .findFirst().orElse(null);
+    }
+
+    private void assignRoomAndBed(Student student) {
+        Room newRoom = roomMapper.findById(student.getRoomId());
+        if (newRoom == null) {
+            throw new RuntimeException("目标房间不存在");
+        }
+        if (newRoom.getIsActive() != 1) {
+            throw new RuntimeException("目标房间已停用");
+        }
+        if (newRoom.getCurrentCount() >= newRoom.getCapacity()) {
+            throw new RuntimeException("目标房间已满");
+        }
+        // 检查性别匹配
+        Building building = buildingMapper.findById(newRoom.getBuildingId());
+        if (!isGenderMatch(student.getGender(), building.getGenderType())) {
+            throw new RuntimeException("学生性别与目标楼栋类型不匹配");
+        }
+
+        // 如果指定了床位，尝试分配
+        if (student.getBedNumber() != null) {
+            Bed bed = findBedByNumber(student.getRoomId(), student.getBedNumber());
+            if (bed == null) {
+                throw new RuntimeException("床位 " + student.getBedNumber() + " 不存在");
+            }
+            if (bed.getIsOccupied() == 1) {
+                // 自动分配其他空床位
+                Bed available = findAvailableBed(student.getRoomId());
+                if (available == null) {
+                    throw new RuntimeException("目标房间无可用床位");
+                }
+                student.setBedNumber(available.getBedNumber());
+                bedMapper.updateOccupied(available.getId(), 1);
+            } else {
+                bedMapper.updateOccupied(bed.getId(), 1);
+            }
+        } else {
+            // 未指定床位，自动分配一个
+            Bed available = findAvailableBed(student.getRoomId());
+            if (available == null) {
+                throw new RuntimeException("目标房间无可用床位");
+            }
+            student.setBedNumber(available.getBedNumber());
+            bedMapper.updateOccupied(available.getId(), 1);
+        }
+
+        roomMapper.incrementCount(newRoom.getId());
+        student.setStatus(1);
+        if (student.getCheckInDate() == null) {
+            student.setCheckInDate(LocalDateTime.now());
+        }
+    }
+
+    private Bed findAvailableBed(Long roomId) {
+        return bedMapper.findAvailableByRoomId(roomId).stream().findFirst().orElse(null);
     }
     
     @Transactional
@@ -131,14 +214,13 @@ public class StudentService {
         if (student.getStatus() == 0) {
             throw new RuntimeException("学生已退宿");
         }
-        
-        // 减少房间入住人数
-        if (student.getRoomId() != null) {
-            roomMapper.decrementCount(student.getRoomId());
-        }
-        
+
+        releaseStudentResources(student);
+
         student.setStatus(0);
         student.setCheckOutDate(LocalDateTime.now());
+        student.setRoomId(null);
+        student.setBedNumber(null);
         studentMapper.update(student);
     }
     
@@ -148,12 +230,12 @@ public class StudentService {
         if (student == null) {
             throw new RuntimeException("学生不存在");
         }
-        
-        // 如果学生还在住，先退宿
+
+        // 如果学生还在住，先释放资源
         if (student.getStatus() == 1 && student.getRoomId() != null) {
-            roomMapper.decrementCount(student.getRoomId());
+            releaseStudentResources(student);
         }
-        
+
         studentMapper.deleteById(id);
     }
     
@@ -162,6 +244,9 @@ public class StudentService {
         Student student = studentMapper.findById(studentId);
         if (student == null) {
             throw new RuntimeException("学生不存在");
+        }
+        if (student.getStatus() != 1) {
+            throw new RuntimeException("只能对在住学生执行调宿");
         }
 
         Room newRoom = roomMapper.findById(newRoomId);
@@ -190,16 +275,7 @@ public class StudentService {
         }
 
         // 释放旧房间/床位
-        if (student.getRoomId() != null) {
-            roomMapper.decrementCount(student.getRoomId());
-            List<Bed> oldBeds = bedMapper.findByRoomId(student.getRoomId());
-            for (Bed oldBed : oldBeds) {
-                if (student.getBedNumber() != null && student.getBedNumber().equals(oldBed.getBedNumber())) {
-                    bedMapper.updateOccupied(oldBed.getId(), 0);
-                    break;
-                }
-            }
-        }
+        releaseStudentResources(student);
 
         // 占用新房间/床位
         roomMapper.incrementCount(newRoomId);
