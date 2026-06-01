@@ -109,6 +109,25 @@ public class StudentController {
         }
     }
     
+    @PostMapping("/{id}/relocate")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> relocate(@PathVariable Long id,
+                                                         @RequestBody Map<String, Object> body) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            Long newRoomId = ((Number) body.get("roomId")).longValue();
+            Long newBedId = ((Number) body.get("bedId")).longValue();
+            studentService.relocate(id, newRoomId, newBedId);
+            result.put("code", 200);
+            result.put("message", "调宿成功");
+            return ResponseEntity.ok(result);
+        } catch (RuntimeException e) {
+            result.put("code", 400);
+            result.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(result);
+        }
+    }
+
     @PostMapping("/{id}/checkout")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> checkOut(@PathVariable Long id) {

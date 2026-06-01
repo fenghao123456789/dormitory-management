@@ -36,6 +36,16 @@ public class RoomController {
         return ResponseEntity.ok(result);
     }
     
+    @GetMapping("/building/{buildingId}")
+    public ResponseEntity<Map<String, Object>> getByBuildingId(@PathVariable Long buildingId) {
+        List<Room> rooms = roomService.findByBuildingId(buildingId);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", 200);
+        result.put("data", rooms);
+        return ResponseEntity.ok(result);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Map<String, Object>> getById(@PathVariable Long id) {
         Room room = roomService.findById(id);

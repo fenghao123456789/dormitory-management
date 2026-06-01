@@ -285,7 +285,7 @@ CREATE TABLE IF NOT EXISTS notification (
 -- ================================================================
 -- 第三部分: 预置基础数据
 -- ================================================================
-
+/*
 -- 示例学院
 INSERT IGNORE INTO college (id, name) VALUES
 (1, '计算机与人工智能学院'),
@@ -324,7 +324,7 @@ CROSS JOIN (
 ) bed_labels
 WHERE r.is_active = 1
   AND bed_labels.idx <= (r.window_beds_count + r.corridor_beds_count);
-
+*/
 
 -- ================================================================
 -- 清理辅助存储过程

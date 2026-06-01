@@ -80,4 +80,18 @@ public interface StudentMapper {
     
     @Select("SELECT COUNT(*) FROM students WHERE status = 1")
     int count();
+
+    @Update("UPDATE students SET dorm_batch_id = #{batchId} " +
+            "WHERE college_id = #{collegeId} AND status = 1 AND room_id IS NULL")
+    int updateDormBatchIdByCollege(@Param("collegeId") Integer collegeId, @Param("batchId") Integer batchId);
+
+    @Update("UPDATE students SET dorm_batch_id = NULL WHERE dorm_batch_id = #{batchId}")
+    int clearDormBatchIdByBatchId(Long batchId);
+
+    @Select("SELECT s.*, r.room_number, b.name as building_name " +
+            "FROM students s " +
+            "LEFT JOIN rooms r ON s.room_id = r.id " +
+            "LEFT JOIN buildings b ON r.building_id = b.id " +
+            "WHERE s.dorm_batch_id = #{batchId}")
+    List<Student> findByDormBatchId(Long batchId);
 }

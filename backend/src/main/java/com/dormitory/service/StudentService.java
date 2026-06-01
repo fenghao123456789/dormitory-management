@@ -3,9 +3,11 @@ package com.dormitory.service;
 import com.dormitory.mapper.BuildingMapper;
 import com.dormitory.mapper.RoomMapper;
 import com.dormitory.mapper.StudentMapper;
+import com.dormitory.mapper.BedMapper;
 import com.dormitory.model.Building;
 import com.dormitory.model.Room;
 import com.dormitory.model.Student;
+import com.dormitory.model.Bed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,12 +20,14 @@ public class StudentService {
     private final StudentMapper studentMapper;
     private final RoomMapper roomMapper;
     private final BuildingMapper buildingMapper;
-    
-    public StudentService(StudentMapper studentMapper, RoomMapper roomMapper, 
-                          BuildingMapper buildingMapper) {
+    private final BedMapper bedMapper;
+
+    public StudentService(StudentMapper studentMapper, RoomMapper roomMapper,
+                          BuildingMapper buildingMapper, BedMapper bedMapper) {
         this.studentMapper = studentMapper;
         this.roomMapper = roomMapper;
         this.buildingMapper = buildingMapper;
+        this.bedMapper = bedMapper;
     }
     
     public List<Student> findAll() {
@@ -153,6 +157,60 @@ public class StudentService {
         studentMapper.deleteById(id);
     }
     
+    @Transactional
+    public void relocate(Long studentId, Long newRoomId, Long newBedId) {
+        Student student = studentMapper.findById(studentId);
+        if (student == null) {
+            throw new RuntimeException("学生不存在");
+        }
+
+        Room newRoom = roomMapper.findById(newRoomId);
+        if (newRoom == null) {
+            throw new RuntimeException("目标房间不存在");
+        }
+        if (newRoom.getCurrentCount() >= newRoom.getCapacity()) {
+            throw new RuntimeException("目标房间已满");
+        }
+        if (newRoom.getIsActive() != 1) {
+            throw new RuntimeException("目标房间已停用");
+        }
+
+        // 校验性别匹配
+        Building building = buildingMapper.findById(newRoom.getBuildingId());
+        if (!isGenderMatch(student.getGender(), building.getGenderType())) {
+            throw new RuntimeException("学生性别与目标楼栋类型不匹配");
+        }
+
+        Bed bed = bedMapper.findById(newBedId);
+        if (bed == null || !bed.getRoomId().equals(newRoomId)) {
+            throw new RuntimeException("床位不存在或不属于目标房间");
+        }
+        if (bed.getIsOccupied() == 1) {
+            throw new RuntimeException("该床位已被占用");
+        }
+
+        // 释放旧房间/床位
+        if (student.getRoomId() != null) {
+            roomMapper.decrementCount(student.getRoomId());
+            List<Bed> oldBeds = bedMapper.findByRoomId(student.getRoomId());
+            for (Bed oldBed : oldBeds) {
+                if (student.getBedNumber() != null && student.getBedNumber().equals(oldBed.getBedNumber())) {
+                    bedMapper.updateOccupied(oldBed.getId(), 0);
+                    break;
+                }
+            }
+        }
+
+        // 占用新房间/床位
+        roomMapper.incrementCount(newRoomId);
+        bedMapper.updateOccupied(newBedId, 1);
+
+        student.setRoomId(newRoomId);
+        student.setBedNumber(bed.getBedNumber());
+        student.setCheckInDate(LocalDateTime.now());
+        studentMapper.update(student);
+    }
+
     /**
      * 检查学生性别是否与楼栋类型匹配
      */

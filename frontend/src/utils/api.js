@@ -21,7 +21,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   response => {
     const res = response.data
-    if (res.code && res.code !== 200) {
+    if (res.code && res.code !== 200 && res.code !== 201) {
       return Promise.reject(new Error(res.message || '请求失败'))
     }
     return res

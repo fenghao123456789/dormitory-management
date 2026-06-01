@@ -35,6 +35,11 @@ export const deleteStudent = (id) => {
   return api.delete(`/students/${id}`)
 }
 
+// 调宿
+export const relocateStudent = (id, data) => {
+  return api.post(`/students/${id}/relocate`, data)
+}
+
 // 学生端 API 对象（供 StudentHome 等页面使用）
 export const studentAPI = {
   // 获取个人信息（通过学号）
@@ -78,5 +83,6 @@ export default {
   updateStudent,
   checkOutStudent,
   deleteStudent,
+  relocateStudent,
   studentAPI
 }

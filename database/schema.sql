@@ -445,7 +445,7 @@ CREATE TABLE IF NOT EXISTS notification (
 -- ================================================================
 -- 初始数据
 -- ================================================================
-
+/*
 -- 插入默认管理员账号（密码: admin123）
 INSERT IGNORE INTO users (username, password, nickname, role, status)
 VALUES ('admin', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iKTx5.Z5CfF8pMKBvKBhQ0Uz9DHy', '系统管理员', 'admin', 1);
@@ -499,3 +499,4 @@ INSERT IGNORE INTO major (id, name, college_id) VALUES
 (6,  '电气工程及其自动化',        3),
 (7,  '机械设计制造及其自动化',    4),
 (8,  '土木工程',                  5);
+*/

@@ -55,13 +55,21 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
-            <el-button 
-              v-if="row.status === 1" 
-              type="warning" 
-              link 
+            <el-button
+              v-if="row.status === 1 && row.roomId"
+              type="warning"
+              link
+              @click="handleRelocate(row)"
+            >
+              调宿
+            </el-button>
+            <el-button
+              v-if="row.status === 1"
+              type="warning"
+              link
               @click="handleCheckOut(row)"
             >
               退宿
@@ -151,6 +159,74 @@
         <el-button type="primary" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 调宿对话框 -->
+    <el-dialog
+      v-model="relocateVisible"
+      title="调宿"
+      width="500px"
+    >
+      <el-form label-width="100px">
+        <el-form-item label="当前学生">
+          <el-tag type="info">{{ relocateStudent?.name }} ({{ relocateStudent?.studentNo }})</el-tag>
+        </el-form-item>
+        <el-form-item label="当前房间">
+          <el-tag type="info">
+            {{ getBuildingName(relocateStudent?.roomId) }} - {{ getRoomNumber(relocateStudent?.roomId) }}
+          </el-tag>
+        </el-form-item>
+        <el-form-item label="目标楼栋" required>
+          <el-select
+            v-model="relocateForm.buildingId"
+            placeholder="请选择楼栋"
+            style="width: 100%;"
+            @change="handleRoomBuildingChange"
+          >
+            <el-option
+              v-for="b in buildings"
+              :key="b.id"
+              :label="b.name"
+              :value="b.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="目标房间" required>
+          <el-select
+            v-model="relocateForm.roomId"
+            placeholder="请选择房间"
+            style="width: 100%;"
+            :disabled="!relocateForm.buildingId"
+            @change="handleRoomChange"
+          >
+            <el-option
+              v-for="r in targetRooms"
+              :key="r.id"
+              :label="r.roomNumber + ' (' + r.currentCount + '/' + r.capacity + ')'"
+              :value="r.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="目标床位" required>
+          <el-select
+            v-model="relocateForm.bedId"
+            placeholder="请选择床位"
+            style="width: 100%;"
+            :disabled="!relocateForm.roomId"
+          >
+            <el-option
+              v-for="b in targetBeds"
+              :key="b.id"
+              :label="b.bedNumber"
+              :value="b.id"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="relocateVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleRelocateSubmit" :loading="relocateLoading">确定调宿</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -158,9 +234,10 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search } from '@element-plus/icons-vue'
-import { getStudents, createStudent, updateStudent, checkOutStudent, deleteStudent } from '../api/student'
-import { getRooms } from '../api/room'
+import { getStudents, createStudent, updateStudent, checkOutStudent, deleteStudent, relocateStudent as relocateStudentAPI } from '../api/student'
+import { getRooms, getRoomsByBuilding } from '../api/room'
 import { buildingAPI } from '../api/building'
+import { getAvailableBeds } from '../api/bed'
 
 const loading = ref(false)
 const students = ref([])
@@ -192,6 +269,94 @@ const rules = {
   studentNo: [{ required: true, message: '请输入学号', trigger: 'blur' }],
   name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
   gender: [{ required: true, message: '请选择性别', trigger: 'change' }]
+}
+
+// 调宿相关状态
+const relocateVisible = ref(false)
+const relocateStudent = ref(null)
+const relocateLoading = ref(false)
+const relocateForm = reactive({
+  buildingId: null,
+  roomId: null,
+  bedId: null
+})
+const targetRooms = ref([])
+const targetBeds = ref([])
+
+// 监听楼栋选择变化，加载对应房间
+const loadTargetRooms = async (buildingId) => {
+  if (!buildingId) {
+    targetRooms.value = []
+    return
+  }
+  try {
+    // 只加载有空床位的房间（currentCount < capacity）
+    const res = await getRoomsByBuilding(buildingId)
+    const allRooms = res.data || []
+    targetRooms.value = allRooms.filter(r => r.currentCount < r.capacity && r.isActive === 1)
+  } catch (error) {
+    console.error('加载房间列表失败')
+    targetRooms.value = []
+  }
+}
+
+// 监听房间选择变化，加载对应可用床位
+const loadTargetBeds = async (roomId) => {
+  if (!roomId) {
+    targetBeds.value = []
+    return
+  }
+  try {
+    const res = await getAvailableBeds(roomId)
+    targetBeds.value = res.data || []
+  } catch (error) {
+    console.error('加载床位列表失败')
+    targetBeds.value = []
+  }
+}
+
+const handleRelocate = (row) => {
+  relocateStudent.value = row
+  relocateForm.buildingId = null
+  relocateForm.roomId = null
+  relocateForm.bedId = null
+  targetRooms.value = []
+  targetBeds.value = []
+  relocateVisible.value = true
+}
+
+const handleRoomBuildingChange = (buildingId) => {
+  relocateForm.roomId = null
+  relocateForm.bedId = null
+  targetBeds.value = []
+  loadTargetRooms(buildingId)
+}
+
+const handleRoomChange = (roomId) => {
+  relocateForm.bedId = null
+  loadTargetBeds(roomId)
+}
+
+const handleRelocateSubmit = async () => {
+  if (!relocateForm.roomId || !relocateForm.bedId) {
+    ElMessage.warning('请选择目标房间和床位')
+    return
+  }
+  relocateLoading.value = true
+  try {
+    await relocateStudentAPI(relocateStudent.value.id, {
+      roomId: relocateForm.roomId,
+      bedId: relocateForm.bedId
+    })
+    ElMessage.success('调宿成功')
+    relocateVisible.value = false
+    loadStudents()
+    loadRooms()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '调宿失败')
+  } finally {
+    relocateLoading.value = false
+  }
 }
 
 const isAdmin = computed(() => {
