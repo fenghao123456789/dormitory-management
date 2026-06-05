@@ -5,7 +5,7 @@
         <div class="card-header">
           <span>房间管理</span>
           <div class="header-actions">
-            <el-select v-model="filterBuildingId" placeholder="选择楼栋" clearable @change="loadRooms" style="margin-right: 10px;">
+            <el-select v-model="filterBuildingId" placeholder="选择楼栋" clearable @change="onFilterChange" style="margin-right: 10px;">
               <el-option
                 v-for="b in buildings"
                 :key="b.id"
@@ -22,7 +22,6 @@
       </template>
       
       <el-table :data="rooms" v-loading="loading" stripe>
-        <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="roomNumber" label="房间号" width="120" />
         <el-table-column label="所属楼栋" width="120">
           <template #default="{ row }">
@@ -64,8 +63,6 @@
         :total="total"
         :page-sizes="[10, 20, 50, 100]"
         layout="total, sizes, prev, pager, next"
-        @size-change="loadRooms"
-        @current-change="loadRooms"
         style="margin-top: 20px; justify-content: flex-end;"
       />
     </el-card>
@@ -109,7 +106,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { getRooms, createRoom, updateRoom, deleteRoom } from '../api/room'
@@ -161,21 +158,53 @@ const loadBuildings = async () => {
   }
 }
 
+// 使用 watch 响应 v-model 的分页变化
+watch(currentPage, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    console.log('页码变化：', oldVal, '->', newVal)
+    loadRooms()
+  }
+})
+
+watch(pageSize, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    console.log('每页条数变化：', oldVal, '->', newVal)
+    currentPage.value = 1
+    loadRooms()
+  }
+})
+
+const onFilterChange = () => {
+  currentPage.value = 1
+  // 如果 currentPage 已为 1，watch 不会触发，需要手动加载
+  if (currentPage.value === 1 && filterBuildingId.value !== undefined) {
+    loadRooms()
+  }
+}
+
 const loadRooms = async () => {
   loading.value = true
   try {
+    // 同时发送多种参数名，兼容各种后端
     const params = {
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
       page: currentPage.value,
       size: pageSize.value
     }
     if (filterBuildingId.value) {
       params.buildingId = filterBuildingId.value
     }
+    console.log('发送的分页参数：', params)
     const res = await getRooms(params)
-    rooms.value = res.data.content || res.data
-    total.value = res.data.totalElements || res.data.length || 0
+    console.log('后端返回结果：', res)
+    // 兼容 list/content/rows + total/totalElements/count 多种后端格式
+    const data = res.data || res
+    rooms.value = data.list || data.content || data.rows || data
+    total.value = data.total || data.totalElements || data.count || 0
   } catch (error) {
     ElMessage.error('加载房间列表失败')
+    console.error('加载房间列表错误：', error)
   } finally {
     loading.value = false
   }

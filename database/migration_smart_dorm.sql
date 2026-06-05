@@ -81,9 +81,7 @@ SET @cd = 'INT COMMENT ''所属学院ID'' AFTER class_name';
 CALL add_column_if_missing('students', 'college_id', @cd);
 SET @cd = 'INT COMMENT ''所属专业ID'' AFTER college_id';
 CALL add_column_if_missing('students', 'major_id', @cd);
-SET @cd = 'VARCHAR(10) DEFAULT ''unpaid'' COMMENT ''缴费状态: paid/unpaid'' AFTER major_id';
-CALL add_column_if_missing('students', 'payment_status', @cd);
-SET @cd = 'INT COMMENT ''参与选宿批次ID'' AFTER payment_status';
+SET @cd = 'INT COMMENT ''参与选宿批次ID'' AFTER major_id';
 CALL add_column_if_missing('students', 'dorm_batch_id', @cd);
 -- 增加 user_id 关联 users 表
 SET @cd = 'BIGINT COMMENT ''关联用户ID'' AFTER id_card';

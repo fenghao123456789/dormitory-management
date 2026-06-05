@@ -13,26 +13,32 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/dashboard")
 public class DashboardController {
-    
+
     private final BuildingMapper buildingMapper;
     private final RoomMapper roomMapper;
     private final StudentMapper studentMapper;
     private final UtilityFeeMapper utilityFeeMapper;
     private final RepairMapper repairMapper;
     private final VisitorMapper visitorMapper;
-    
-    public DashboardController(BuildingMapper buildingMapper, 
+    private final DormBatchMapper dormBatchMapper;
+    private final AllocationResultMapper allocationResultMapper;
+
+    public DashboardController(BuildingMapper buildingMapper,
                               RoomMapper roomMapper,
                               StudentMapper studentMapper,
                               UtilityFeeMapper utilityFeeMapper,
                               RepairMapper repairMapper,
-                              VisitorMapper visitorMapper) {
+                              VisitorMapper visitorMapper,
+                              DormBatchMapper dormBatchMapper,
+                              AllocationResultMapper allocationResultMapper) {
         this.buildingMapper = buildingMapper;
         this.roomMapper = roomMapper;
         this.studentMapper = studentMapper;
         this.utilityFeeMapper = utilityFeeMapper;
         this.repairMapper = repairMapper;
         this.visitorMapper = visitorMapper;
+        this.dormBatchMapper = dormBatchMapper;
+        this.allocationResultMapper = allocationResultMapper;
     }
     
     /**
@@ -181,6 +187,31 @@ public class DashboardController {
         return ResponseEntity.ok(result);
     }
     
+    /**
+     * 选宿统计
+     */
+    @GetMapping("/dorm-stats")
+    public ResponseEntity<Map<String, Object>> getDormStats() {
+        Map<String, Object> data = new HashMap<>();
+
+        int activeBatches = dormBatchMapper.countActive();
+        data.put("activeBatches", activeBatches);
+
+        int totalAllocated = allocationResultMapper.countAll();
+        data.put("totalAllocated", totalAllocated);
+
+        java.math.BigDecimal avgScore = allocationResultMapper.avgTotalMatchScore();
+        data.put("avgMatchScore", avgScore != null ? String.format("%.1f", avgScore) : "0.0");
+
+        int pendingConfirm = allocationResultMapper.countByStatus("recommended");
+        data.put("pendingConfirm", pendingConfirm);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", 200);
+        result.put("data", data);
+        return ResponseEntity.ok(result);
+    }
+
     /**
      * 获取统计数据（兼容旧接口）
      */

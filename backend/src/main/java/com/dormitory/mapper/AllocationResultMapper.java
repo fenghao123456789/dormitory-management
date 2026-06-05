@@ -115,4 +115,53 @@ public interface AllocationResultMapper {
             "ORDER BY ar.id")
     List<AllocationResult> findByRoomIdAndBatchId(@Param("roomId") Long roomId, @Param("batchId") Long batchId);
 
+    @Select("SELECT COUNT(*) FROM allocation_result WHERE batch_id = #{batchId}")
+    int countByBatchId(Long batchId);
+
+    @Select("SELECT AVG(match_score) FROM allocation_result WHERE batch_id = #{batchId}")
+    java.math.BigDecimal avgMatchScoreByBatchId(Long batchId);
+
+    @Select("SELECT " +
+            "COUNT(CASE WHEN match_score >= 0 AND match_score < 20 THEN 1 END) as range_0_20, " +
+            "COUNT(CASE WHEN match_score >= 20 AND match_score < 40 THEN 1 END) as range_20_40, " +
+            "COUNT(CASE WHEN match_score >= 40 AND match_score < 60 THEN 1 END) as range_40_60, " +
+            "COUNT(CASE WHEN match_score >= 60 AND match_score < 80 THEN 1 END) as range_60_80, " +
+            "COUNT(CASE WHEN match_score >= 80 THEN 1 END) as range_80_100 " +
+            "FROM allocation_result WHERE batch_id = #{batchId}")
+    java.util.Map<String, Object> matchScoreDistribution(Long batchId);
+
+    @Select("SELECT " +
+            "COUNT(CASE WHEN reallocation_count > 0 THEN 1 END) as reallocated, " +
+            "COUNT(*) as total " +
+            "FROM allocation_result WHERE batch_id = #{batchId}")
+    java.util.Map<String, Object> reallocationStats(Long batchId);
+
+    @Select("SELECT ar.status, COUNT(*) as cnt " +
+            "FROM allocation_result ar WHERE ar.batch_id = #{batchId} GROUP BY ar.status")
+    List<java.util.Map<String, Object>> countGroupByStatus(Long batchId);
+
+    @Select("SELECT b.id as building_id, b.name as building_name, COUNT(*) as cnt " +
+            "FROM allocation_result ar " +
+            "JOIN rooms r ON ar.room_id = r.id " +
+            "JOIN buildings b ON r.building_id = b.id " +
+            "WHERE ar.batch_id = #{batchId} AND ar.status IN ('confirmed','auto_confirmed','manual_assigned','adjusted') " +
+            "GROUP BY b.id, b.name ORDER BY cnt DESC")
+    List<java.util.Map<String, Object>> countGroupByBuilding(Long batchId);
+
+    @Select("SELECT COALESCE(m.id,0) as major_id, COALESCE(m.name,'未知') as major_name, COUNT(*) as cnt " +
+            "FROM allocation_result ar " +
+            "JOIN students s ON ar.student_id = s.id " +
+            "LEFT JOIN major m ON s.major_id = m.id " +
+            "WHERE ar.batch_id = #{batchId} " +
+            "GROUP BY m.id, m.name ORDER BY cnt DESC")
+    List<java.util.Map<String, Object>> countGroupByMajor(Long batchId);
+
+    @Select("SELECT COUNT(*) FROM allocation_result")
+    int countAll();
+
+    @Select("SELECT AVG(match_score) FROM allocation_result")
+    java.math.BigDecimal avgTotalMatchScore();
+
+    @Select("SELECT COUNT(*) FROM allocation_result WHERE status = #{status}")
+    int countByStatus(@Param("status") String status);
 }

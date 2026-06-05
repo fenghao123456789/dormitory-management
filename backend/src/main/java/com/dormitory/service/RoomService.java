@@ -27,7 +27,23 @@ public class RoomService {
     public List<Room> findByBuildingId(Long buildingId) {
         return roomMapper.findByBuildingId(buildingId);
     }
-    
+
+    public List<Room> findAllWithPagination(int offset, int size) {
+        return roomMapper.findAllWithPagination(offset, size);
+    }
+
+    public List<Room> findByBuildingIdWithPagination(Long buildingId, int offset, int size) {
+        return roomMapper.findByBuildingIdWithPagination(buildingId, offset, size);
+    }
+
+    public long countAll() {
+        return roomMapper.count();
+    }
+
+    public long countByBuildingId(Long buildingId) {
+        return roomMapper.countByBuildingId(buildingId);
+    }
+
     public Room findById(Long id) {
         return roomMapper.findById(id);
     }

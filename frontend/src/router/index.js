@@ -121,6 +121,24 @@ const routes = [
         meta: { title: '房源划拨', roles: ['admin'] }
       },
       {
+        path: 'allocation-result',
+        name: 'AdminAllocationResult',
+        component: () => import('../views/AllocationResultView.vue'),
+        meta: { title: '分配结果', roles: ['admin'] }
+      },
+      {
+        path: 'allocation-report',
+        name: 'AdminAllocationReport',
+        component: () => import('../views/AllocationReport.vue'),
+        meta: { title: '分配报表', roles: ['admin'] }
+      },
+      {
+        path: 'allocation-statistics',
+        name: 'AdminAllocationStatistics',
+        component: () => import('../views/AllocationStatistics.vue'),
+        meta: { title: '统计分析', roles: ['admin'] }
+      },
+      {
         path: 'profile',
         name: 'AdminProfile',
         component: () => import('../views/Profile.vue'),
@@ -199,12 +217,6 @@ const routes = [
         component: () => import('../views/Profile.vue'),
         meta: { title: '个人信息', roles: ['student'] }
       },
-      {
-        path: 'dorm-selection',
-        name: 'StudentDormSelection',
-        component: () => import('../views/DormSelection.vue'),
-        meta: { title: '选宿问卷', roles: ['student'] }
-      }
     ]
   },
   

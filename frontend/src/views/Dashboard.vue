@@ -56,6 +56,62 @@
       </el-col>
     </el-row>
     
+    <!-- 选宿统计 -->
+    <el-row :gutter="20" style="margin-top: 20px" v-if="dormStats.activeBatches !== undefined">
+      <el-col :span="6">
+        <el-card class="stat-card" shadow="hover">
+          <div class="stat-content">
+            <div class="stat-icon dorm-batch">
+              <el-icon :size="32"><Calendar /></el-icon>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value">{{ dormStats.activeBatches }}</div>
+              <div class="stat-label">活跃批次</div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card class="stat-card" shadow="hover">
+          <div class="stat-content">
+            <div class="stat-icon dorm-allocated">
+              <el-icon :size="32"><Checked /></el-icon>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value">{{ dormStats.totalAllocated }}</div>
+              <div class="stat-label">总分配人数</div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card class="stat-card" shadow="hover">
+          <div class="stat-content">
+            <div class="stat-icon dorm-score">
+              <el-icon :size="32"><TrendCharts /></el-icon>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value">{{ dormStats.avgMatchScore }}</div>
+              <div class="stat-label">平均匹配度</div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card class="stat-card" shadow="hover">
+          <div class="stat-content">
+            <div class="stat-icon dorm-pending">
+              <el-icon :size="32"><Clock /></el-icon>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value">{{ dormStats.pendingConfirm }}</div>
+              <div class="stat-label">待确认人数</div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+
     <el-row :gutter="20" style="margin-top: 20px;">
       <!-- 快捷操作 -->
       <el-col :span="8">
@@ -64,33 +120,37 @@
             <span>快捷操作</span>
           </template>
           <div class="quick-actions">
-            <el-button type="primary" @click="$router.push('/buildings')">
+            <el-button type="primary" @click="$router.push('/admin/buildings')">
               <el-icon><OfficeBuilding /></el-icon>
               楼栋管理
             </el-button>
-            <el-button type="success" @click="$router.push('/rooms')">
+            <el-button type="success" @click="$router.push('/admin/rooms')">
               <el-icon><House /></el-icon>
               房间管理
             </el-button>
-            <el-button type="warning" @click="$router.push('/students')">
+            <el-button type="warning" @click="$router.push('/admin/students')">
               <el-icon><User /></el-icon>
               学生管理
             </el-button>
-            <el-button @click="$router.push('/visitors')">
+            <el-button @click="$router.push('/admin/visitors')">
               <el-icon><Avatar /></el-icon>
               访客登记
             </el-button>
-            <el-button type="danger" @click="$router.push('/repairs')">
+            <el-button type="danger" @click="$router.push('/admin/repairs')">
               <el-icon><Tools /></el-icon>
               报修管理
             </el-button>
-            <el-button type="info" @click="$router.push('/utility-fees')">
+            <el-button type="info" @click="$router.push('/admin/utility-fees')">
               <el-icon><Coin /></el-icon>
               水电费用
             </el-button>
-            <el-button @click="$router.push('/announcements')">
+            <el-button @click="$router.push('/admin/announcements')">
               <el-icon><Bell /></el-icon>
               公告通知
+            </el-button>
+            <el-button type="primary" @click="$router.push('/admin/dorm-batches')">
+              <el-icon><Calendar /></el-icon>
+              批次管理
             </el-button>
           </div>
         </el-card>
@@ -250,7 +310,11 @@ import {
   Tools,
   Avatar,
   Coin,
-  Bell
+  Bell,
+  Calendar,
+  Checked,
+  TrendCharts,
+  Clock
 } from '@element-plus/icons-vue'
 import announcementAPI from '../api/announcement'
 
@@ -283,6 +347,13 @@ const utilityStats = reactive({
   electricFee: '0.00',
   paidAmount: '0.00',
   unpaidAmount: '0.00'
+})
+
+const dormStats = reactive({
+  activeBatches: undefined,
+  totalAllocated: 0,
+  avgMatchScore: '0.0',
+  pendingConfirm: 0
 })
 
 const roomPercentage = computed(() => {
@@ -391,11 +462,28 @@ const loadAnnouncements = async () => {
   }
 }
 
+const loadDormStats = async () => {
+  try {
+    const res = await fetch('/api/dashboard/dorm-stats', {
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      }
+    })
+    const data = await res.json()
+    if (data.code === 200 && data.data) {
+      Object.assign(dormStats, data.data)
+    }
+  } catch (error) {
+    console.error('加载选宿统计失败', error)
+  }
+}
+
 onMounted(() => {
   loadStats()
   loadRepairStats()
   loadUtilityStats()
   loadAnnouncements()
+  loadDormStats()
 })
 </script>
 
@@ -437,6 +525,22 @@ onMounted(() => {
 }
 
 .stat-icon.repair {
+  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+}
+
+.stat-icon.dorm-batch {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.stat-icon.dorm-allocated {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.stat-icon.dorm-score {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.stat-icon.dorm-pending {
   background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
 }
 

@@ -23,20 +23,35 @@ public class StudentController {
     @GetMapping
     public ResponseEntity<Map<String, Object>> list(
             @RequestParam(required = false) String name,
-            @RequestParam(required = false) Long roomId) {
-        
+            @RequestParam(required = false) Long roomId,
+            @RequestParam(name = "pageNum", defaultValue = "1") int page,
+            @RequestParam(name = "pageSize", defaultValue = "20") int size) {
+
+        int offset = (page - 1) * size;
         List<Student> students;
+        long total;
+
         if (name != null && !name.isEmpty()) {
             students = studentService.searchByName(name);
+            total = students.size();
         } else if (roomId != null) {
             students = studentService.findByRoomId(roomId);
+            total = students.size();
         } else {
-            students = studentService.findAll();
+            students = studentService.findAllWithPagination(offset, size);
+            total = studentService.countAll();
         }
-        
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("list", students);
+        data.put("total", total);
+        data.put("totalPages", (int) Math.ceil((double) total / size));
+        data.put("currentPage", page);
+        data.put("pageSize", size);
+
         Map<String, Object> result = new HashMap<>();
         result.put("code", 200);
-        result.put("data", students);
+        result.put("data", data);
         return ResponseEntity.ok(result);
     }
     

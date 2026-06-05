@@ -1,6 +1,7 @@
 package com.dormitory.mapper;
 
 import com.dormitory.model.BatchRoom;
+import com.dormitory.model.Room;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
@@ -51,4 +52,16 @@ public interface BatchRoomMapper {
             "WHERE br.room_id = #{roomId} " +
             "AND db.match_status NOT IN ('finished', 'cancelled', 'pending')")
     int countByRoomIdAndActiveBatches(Long roomId);
+
+    @Select("SELECT r.*, b.name as building_name " +
+            "FROM batch_room br " +
+            "JOIN rooms r ON br.room_id = r.id " +
+            "JOIN buildings b ON r.building_id = b.id " +
+            "WHERE br.batch_id = #{batchId} " +
+            "AND (#{buildingId} IS NULL OR r.building_id = #{buildingId}) " +
+            "AND (#{roomNumber} IS NULL OR r.room_number LIKE CONCAT('%', #{roomNumber}, '%')) " +
+            "ORDER BY b.id, r.floor, r.room_number")
+    List<Room> findRoomsByBatchIdWithFilter(@Param("batchId") Long batchId,
+                                             @Param("buildingId") Long buildingId,
+                                             @Param("roomNumber") String roomNumber);
 }

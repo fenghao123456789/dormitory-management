@@ -65,4 +65,7 @@ public interface DormBatchMapper {
 
     @Delete("DELETE FROM dorm_batch WHERE id = #{id}")
     int deleteById(Long id);
+
+    @Select("SELECT COUNT(*) FROM dorm_batch WHERE match_status IN ('running', 'matching', 'confirming')")
+    int countActive();
 }

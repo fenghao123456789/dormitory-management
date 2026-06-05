@@ -60,16 +60,6 @@
           <span>水电费用</span>
         </el-menu-item>
 
-        <el-sub-menu index="dorm-selection">
-          <template #title>
-            <el-icon><Monitor /></el-icon>
-            <span>选宿系统</span>
-          </template>
-          <el-menu-item index="/student/dorm-selection">
-            <el-icon><Document /></el-icon>
-            <span>问卷填写</span>
-          </el-menu-item>
-        </el-sub-menu>
       </el-menu>
     </el-aside>
     
@@ -85,6 +75,34 @@
         </div>
         
         <div class="header-right">
+          <!-- 通知铃铛 -->
+          <el-popover
+            placement="bottom"
+            :width="320"
+            trigger="click"
+            @show="markAllRead"
+          >
+            <template #reference>
+              <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99">
+                <el-button :icon="Bell" circle />
+              </el-badge>
+            </template>
+            <div class="notification-list">
+              <div v-if="notifications.length === 0" class="notification-empty">暂无通知</div>
+              <div
+                v-for="n in notifications.slice(0, 10)"
+                :key="n.id"
+                class="notification-item"
+              >
+                <div class="notify-type">
+                  <el-tag size="small" :type="notifyTagType(n.type)">{{ notifyLabel(n.type) }}</el-tag>
+                </div>
+                <div class="notify-content">{{ n.content }}</div>
+                <div class="notify-time">{{ formatTime(n.createTime) }}</div>
+              </div>
+            </div>
+          </el-popover>
+
           <el-dropdown trigger="click" @command="handleCommand">
             <span class="user-info">
               <el-avatar :size="32" :icon="UserFilled" />
@@ -139,10 +157,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { authAPI } from '@/api/auth'
+import { dormSelectionAPI } from '@/api/dormSelection'
 import {
   School,
   HomeFilled,
@@ -171,6 +190,35 @@ const username = computed(() => {
   const user = JSON.parse(localStorage.getItem('user') || '{}')
   return user.name || user.username || '同学'
 })
+
+const notifications = ref([])
+const unreadCount = ref(0)
+
+const notifyTagType = (type) => {
+  const t = { auto_confirm: 'success', relocation_approved: 'warning', relocation_rejected: 'danger', relocation_executed: 'primary' }
+  return t[type] || 'info'
+}
+const notifyLabel = (type) => {
+  const l = { auto_confirm: '自动确认', relocation_approved: '申请通过', relocation_rejected: '申请驳回', relocation_executed: '调换完成' }
+  return l[type] || type
+}
+const formatTime = (t) => {
+  if (!t) return '-'
+  return new Date(t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+const loadNotifications = async () => {
+  try {
+    const res = await dormSelectionAPI.myNotifications()
+    const list = res.data || []
+    notifications.value = list
+    unreadCount.value = list.length
+  } catch (e) { /* ignore */ }
+}
+
+const markAllRead = () => {
+  unreadCount.value = 0
+}
 
 const passwordDialogVisible = ref(false)
 const passwordFormRef = ref(null)
@@ -219,6 +267,10 @@ const handleCommand = (command) => {
     passwordDialogVisible.value = true
   }
 }
+
+onMounted(() => {
+  loadNotifications()
+})
 
 const handleChangePassword = async () => {
   if (!passwordFormRef.value) return
@@ -324,5 +376,36 @@ const handleChangePassword = async () => {
 .main {
   padding: 20px;
   overflow-y: auto;
+}
+
+.notification-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.notification-empty {
+  text-align: center;
+  color: #c0c4cc;
+  padding: 20px;
+}
+
+.notification-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notify-content {
+  font-size: 13px;
+  color: #606266;
+  margin: 4px 0;
+}
+
+.notify-time {
+  font-size: 11px;
+  color: #c0c4cc;
 }
 </style>

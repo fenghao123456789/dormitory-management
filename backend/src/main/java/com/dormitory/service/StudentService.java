@@ -33,6 +33,14 @@ public class StudentService {
     public List<Student> findAll() {
         return studentMapper.findAll();
     }
+
+    public List<Student> findAllWithPagination(int offset, int size) {
+        return studentMapper.findAllWithPagination(offset, size);
+    }
+
+    public long countAll() {
+        return studentMapper.count();
+    }
     
     public Student findById(Long id) {
         return studentMapper.findById(id);

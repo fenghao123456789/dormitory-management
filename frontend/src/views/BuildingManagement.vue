@@ -12,7 +12,6 @@
       </template>
       
       <el-table :data="buildings" v-loading="loading" stripe>
-        <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="name" label="楼栋名称" width="120" />
         <el-table-column prop="floors" label="楼层数" width="100" />
         <el-table-column prop="roomsPerFloor" label="每层房间数" width="120" />

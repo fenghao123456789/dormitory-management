@@ -22,6 +22,7 @@ public class DormBatchService {
     private final RoomMapper roomMapper;
     private final RoommateGroupMapper roommateGroupMapper;
     private final NotificationMapper notificationMapper;
+    private final NotificationService notificationService;
     private final RelocationApplicationMapper relocationApplicationMapper;
     private final MatchingService matchingService;
 
@@ -31,6 +32,7 @@ public class DormBatchService {
                             BedMapper bedMapper, RoomMapper roomMapper,
                             RoommateGroupMapper roommateGroupMapper,
                             NotificationMapper notificationMapper,
+                            NotificationService notificationService,
                             RelocationApplicationMapper relocationApplicationMapper,
                             MatchingService matchingService) {
         this.batchMapper = batchMapper;
@@ -43,6 +45,7 @@ public class DormBatchService {
         this.roomMapper = roomMapper;
         this.roommateGroupMapper = roommateGroupMapper;
         this.notificationMapper = notificationMapper;
+        this.notificationService = notificationService;
         this.relocationApplicationMapper = relocationApplicationMapper;
         this.matchingService = matchingService;
     }
@@ -220,6 +223,8 @@ public class DormBatchService {
                 }
             }
             allocationResultMapper.updateStatus(ar.getId(), "auto_confirmed");
+            notificationService.createNotification(ar.getStudentId(), batchId,
+                    "auto_confirm", "你的选宿分配结果已自动确认，请查看「我的宿舍」");
             // 更新学生房间和床位信息
             com.dormitory.model.Student student = studentMapper.findById(ar.getStudentId());
             if (student != null && ar.getRoomId() != null) {
@@ -283,6 +288,19 @@ public class DormBatchService {
         relocationApplicationMapper.deleteByBatchId(batch.getId());
 
         batchMapper.updateStatus(id, "pending");
+        return batchMapper.findById(id);
+    }
+
+    @Transactional
+    public DormBatch archiveBatch(Long id) {
+        DormBatch batch = batchMapper.findById(id);
+        if (batch == null) {
+            throw new RuntimeException("批次不存在");
+        }
+        if (!"finished".equals(batch.getMatchStatus())) {
+            throw new RuntimeException("只有已结束的批次才能归档，当前状态: " + batch.getMatchStatus());
+        }
+        batchMapper.updateStatus(id, "archived");
         return batchMapper.findById(id);
     }
 

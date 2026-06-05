@@ -22,17 +22,32 @@ public class RoomController {
     
     @GetMapping
     public ResponseEntity<Map<String, Object>> list(
-            @RequestParam(required = false) Long buildingId) {
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(name = "pageNum", defaultValue = "1") int page,
+            @RequestParam(name = "pageSize", defaultValue = "20") int size) {
+        int offset = (page - 1) * size;
         List<Room> rooms;
+        long total;
         if (buildingId != null) {
-            rooms = roomService.findByBuildingId(buildingId);
+            rooms = roomService.findByBuildingIdWithPagination(buildingId, offset, size);
+            total = roomService.countByBuildingId(buildingId);
         } else {
-            rooms = roomService.findAll();
+            rooms = roomService.findAllWithPagination(offset, size);
+            total = roomService.countAll();
         }
-        
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("list", rooms);
+        data.put("content", rooms);
+        data.put("total", total);
+        data.put("totalElements", total);
+        data.put("totalPages", (int) Math.ceil((double) total / size));
+        data.put("currentPage", page);
+        data.put("pageSize", size);
+
         Map<String, Object> result = new HashMap<>();
         result.put("code", 200);
-        result.put("data", rooms);
+        result.put("data", data);
         return ResponseEntity.ok(result);
     }
     

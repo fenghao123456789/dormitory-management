@@ -97,8 +97,6 @@
         :total="total"
         :page-sizes="[10, 20, 50, 100]"
         layout="total, sizes, prev, pager, next"
-        @size-change="loadStudents"
-        @current-change="loadStudents"
         style="margin-top: 20px; justify-content: flex-end;"
       />
       </div>
@@ -525,7 +523,8 @@ const loadRelocations = async () => {
     const res = await relocationAPI.listApplications(params)
     relocationApps.value = res.data || []
   } catch (error) {
-    ElMessage.error('加载调换申请失败')
+    console.error('加载调换申请失败：', error)
+    relocationApps.value = []
   } finally {
     relocationLoading.value = false
   }
@@ -652,14 +651,23 @@ const loadStudents = async () => {
   loading.value = true
   try {
     const params = {
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
       page: currentPage.value,
       size: pageSize.value
     }
+    if (searchName.value.trim()) {
+      params.name = searchName.value.trim()
+    }
+    console.log('发送的学生分页参数：', params)
     const res = await getStudents(params)
-    students.value = res.data.content || res.data
-    total.value = res.data.totalElements || res.data.length || 0
+    console.log('后端返回学生结果：', res)
+    const data = res.data || res
+    students.value = data.list || data.content || data.rows || data
+    total.value = data.total || data.totalElements || data.count || 0
   } catch (error) {
     ElMessage.error('加载学生列表失败')
+    console.error('加载学生列表错误：', error)
   } finally {
     loading.value = false
   }
@@ -667,20 +675,13 @@ const loadStudents = async () => {
 
 const handleSearch = async () => {
   if (!searchName.value.trim()) {
+    currentPage.value = 1
     loadStudents()
     return
   }
-  
-  loading.value = true
-  try {
-    const res = await getStudents({ name: searchName.value })
-    students.value = res.data.content || res.data
-    total.value = res.data.totalElements || res.data.length || 0
-  } catch (error) {
-    ElMessage.error('搜索失败')
-  } finally {
-    loading.value = false
-  }
+  // 搜索时重置到第 1 页，loadStudents 会带上 name 参数
+  currentPage.value = 1
+  loadStudents()
 }
 
 const handleAdd = () => {
@@ -779,6 +780,22 @@ const handleDelete = async (row) => {
     }
   }
 }
+
+// 使用 watch 响应 v-model 的分页变化
+watch(currentPage, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    console.log('学生页码变化：', oldVal, '->', newVal)
+    loadStudents()
+  }
+})
+
+watch(pageSize, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    console.log('学生每页条数变化：', oldVal, '->', newVal)
+    currentPage.value = 1
+    loadStudents()
+  }
+})
 
 watch(activeTab, (tab) => {
   if (tab === 'relocations') {

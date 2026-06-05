@@ -99,6 +99,18 @@
             <el-icon><Connection /></el-icon>
             <span>房源划拨</span>
           </el-menu-item>
+          <el-menu-item index="/admin/allocation-result">
+            <el-icon><Grid /></el-icon>
+            <span>分配结果</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/allocation-report">
+            <el-icon><Tickets /></el-icon>
+            <span>分配报表</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/allocation-statistics">
+            <el-icon><TrendCharts /></el-icon>
+            <span>统计分析</span>
+          </el-menu-item>
         </el-sub-menu>
 
         <el-menu-item index="/admin/announcements">
@@ -200,7 +212,10 @@ import {
   List,
   Monitor,
   Calendar,
-  Connection
+  Connection,
+  Grid,
+  Tickets,
+  TrendCharts
 } from '@element-plus/icons-vue'
 
 const router = useRouter()

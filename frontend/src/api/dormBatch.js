@@ -17,7 +17,9 @@ export const dormBatchAPI = {
 
   reset: (id) => api.put(`/batches/${id}/reset`),
 
-  delete: (id) => api.delete(`/batches/${id}`)
+  delete: (id) => api.delete(`/batches/${id}`),
+
+  archive: (id) => api.put(`/batches/${id}/archive`)
 }
 
 export default dormBatchAPI

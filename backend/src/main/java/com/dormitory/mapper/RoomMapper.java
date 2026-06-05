@@ -69,4 +69,19 @@ public interface RoomMapper {
 
     @Select("SELECT COUNT(*) FROM rooms WHERE current_count = capacity AND current_count > 0")
     int countFull();
+
+    @Select("SELECT r.*, b.name as building_name FROM rooms r " +
+            "LEFT JOIN buildings b ON r.building_id = b.id " +
+            "ORDER BY b.id, r.floor, r.room_number " +
+            "LIMIT #{size} OFFSET #{offset}")
+    List<Room> findAllWithPagination(@Param("offset") int offset, @Param("size") int size);
+
+    @Select("SELECT r.*, b.name as building_name FROM rooms r " +
+            "LEFT JOIN buildings b ON r.building_id = b.id " +
+            "WHERE r.building_id = #{buildingId} " +
+            "ORDER BY r.floor, r.room_number " +
+            "LIMIT #{size} OFFSET #{offset}")
+    List<Room> findByBuildingIdWithPagination(@Param("buildingId") Long buildingId,
+                                              @Param("offset") int offset,
+                                              @Param("size") int size);
 }

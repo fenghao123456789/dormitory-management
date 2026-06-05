@@ -74,6 +74,14 @@
             </div>
           </template>
           <div class="todo-card">
+            <div class="todo-item clickable" v-if="dormTodo.survey" @click="goToMyRoom">
+              <span>待填写选宿问卷</span>
+              <el-badge value="1" type="danger" />
+            </div>
+            <div class="todo-item clickable" v-if="dormTodo.confirm" @click="goToMyRoom">
+              <span>待确认分配结果</span>
+              <el-badge value="1" type="danger" />
+            </div>
             <div class="todo-item" v-if="pendingLeave > 0">
               <span>待审批请假</span>
               <el-badge :value="pendingLeave" type="warning" />
@@ -82,7 +90,7 @@
               <span>待处理报修</span>
               <el-badge :value="pendingRepair" type="warning" />
             </div>
-            <div v-if="pendingLeave === 0 && pendingRepair === 0" class="empty">
+            <div v-if="!dormTodo.survey && !dormTodo.confirm && pendingLeave === 0 && pendingRepair === 0" class="empty">
               <el-icon :size="32" color="#67C23A"><CircleCheckFilled /></el-icon>
               <p>暂无待处理事项</p>
             </div>
@@ -143,6 +151,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Clock, CircleCheckFilled, WarningFilled, Calendar, Bell, Notification, House } from '@element-plus/icons-vue'
 import { studentAPI } from '@/api/student'
+import { dormSelectionAPI } from '@/api/dormSelection'
 
 const router = useRouter()
 
@@ -171,6 +180,7 @@ const pendingLeave = ref(0)
 const pendingRepair = ref(0)
 const announcements = ref([])
 const roomInfo = ref(null)
+const dormTodo = reactive({ survey: false, confirm: false })
 
 const goToCheckIn = () => router.push('/student/check-in')
 const goToAnnouncements = () => router.push('/student/announcements')
@@ -204,8 +214,21 @@ const loadData = async () => {
   }
 }
 
+const loadDormTodo = async () => {
+  try {
+    const res = await dormSelectionAPI.mySurvey()
+    const data = res.data
+    const st = data.batch?.matchStatus
+    const submitted = data.student?.hasSubmitted
+    const allocStatus = data.allocation?.status
+    dormTodo.survey = st === 'running' && !submitted
+    dormTodo.confirm = st === 'confirming' && allocStatus === 'recommended'
+  } catch (e) { /* ignore */ }
+}
+
 onMounted(() => {
   loadData()
+  loadDormTodo()
 })
 </script>
 
@@ -289,6 +312,14 @@ onMounted(() => {
 
 .todo-item:last-child {
   border-bottom: none;
+}
+
+.todo-item.clickable {
+  cursor: pointer;
+}
+
+.todo-item.clickable:hover {
+  background-color: #f5f7fa;
 }
 
 .todo-card .empty {

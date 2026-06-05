@@ -71,7 +71,6 @@ CREATE TABLE IF NOT EXISTS students (
     class_name VARCHAR(50) COMMENT '班级',
     college_id INT COMMENT '所属学院ID',
     major_id INT COMMENT '所属专业ID',
-    payment_status VARCHAR(10) DEFAULT 'unpaid' COMMENT '缴费状态: paid/unpaid',
     dorm_batch_id INT COMMENT '参与选宿批次ID',
     id_card VARCHAR(18) COMMENT '身份证号',
     user_id BIGINT COMMENT '关联用户ID',

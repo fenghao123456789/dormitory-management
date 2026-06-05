@@ -21,6 +21,7 @@
           <el-option label="匹配中" value="matching" />
           <el-option label="确认中" value="confirming" />
           <el-option label="已结束" value="finished" />
+          <el-option label="已归档" value="archived" />
           <el-option label="已作废" value="cancelled" />
         </el-select>
       </div>
@@ -56,7 +57,14 @@
             <template v-else-if="row.matchStatus === 'confirming'">
               <el-button type="danger" link @click="handleFinish(row)">结束批次</el-button>
             </template>
-            <template v-else-if="row.matchStatus === 'finished' || row.matchStatus === 'cancelled'">
+            <template v-else-if="row.matchStatus === 'finished'">
+              <el-button type="success" link @click="handleArchive(row)">归档</el-button>
+              <el-button type="info" link @click="handleReset(row)">重置</el-button>
+            </template>
+            <template v-else-if="row.matchStatus === 'archived'">
+              <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
+            </template>
+            <template v-else-if="row.matchStatus === 'cancelled'">
               <el-button type="info" link @click="handleReset(row)">重置</el-button>
             </template>
             <template v-else-if="row.matchStatus === 'matching'">
@@ -152,8 +160,8 @@ const isAdmin = computed(() => {
   return user.role?.toUpperCase() === 'ADMIN'
 })
 
-const statusType = (s) => ({ pending: 'info', running: 'success', matching: 'warning', confirming: '', finished: 'warning', cancelled: 'danger' }[s] || 'info')
-const statusLabel = (s) => ({ pending: '待启动', running: '运行中', matching: '匹配中', confirming: '确认中', finished: '已结束', cancelled: '已作废' }[s] || s)
+const statusType = (s) => ({ pending: 'info', running: 'success', matching: 'warning', confirming: '', finished: 'warning', archived: 'info', cancelled: 'danger' }[s] || 'info')
+const statusLabel = (s) => ({ pending: '待启动', running: '运行中', matching: '匹配中', confirming: '确认中', finished: '已结束', archived: '已归档', cancelled: '已作废' }[s] || s)
 
 const loadColleges = async () => {
   try {
@@ -286,6 +294,19 @@ const handleFinish = async (row) => {
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || '操作失败')
+    }
+  }
+}
+
+const handleArchive = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定要将批次"${row.name}"归档吗？归档后不可再修改分配结果。`, '提示', { type: 'info' })
+    await dormBatchAPI.archive(row.id)
+    ElMessage.success('批次已归档')
+    loadBatches()
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.response?.data?.message || '归档失败')
     }
   }
 }
