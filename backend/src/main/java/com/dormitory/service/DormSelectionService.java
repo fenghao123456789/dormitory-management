@@ -20,12 +20,22 @@ public class DormSelectionService {
     private final StudentAnswerMapper studentAnswerMapper;
     private final AllocationResultMapper allocationResultMapper;
     private final MatchingService matchingService;
+    private final BedMapper bedMapper;
+    private final OperationLogMapper operationLogMapper;
+    private final RelocationApplicationMapper relocationApplicationMapper;
+    private final RoomMapper roomMapper;
+    private final MajorMapper majorMapper;
 
     public DormSelectionService(UserMapper userMapper, StudentMapper studentMapper,
                                 DormBatchMapper dormBatchMapper, QuestionnaireMapper questionnaireMapper,
                                 QuestionOptionMapper questionOptionMapper, StudentAnswerMapper studentAnswerMapper,
                                 AllocationResultMapper allocationResultMapper,
-                                MatchingService matchingService) {
+                                MatchingService matchingService,
+                                BedMapper bedMapper,
+                                OperationLogMapper operationLogMapper,
+                                RelocationApplicationMapper relocationApplicationMapper,
+                                RoomMapper roomMapper,
+                                MajorMapper majorMapper) {
         this.userMapper = userMapper;
         this.studentMapper = studentMapper;
         this.dormBatchMapper = dormBatchMapper;
@@ -34,6 +44,11 @@ public class DormSelectionService {
         this.studentAnswerMapper = studentAnswerMapper;
         this.allocationResultMapper = allocationResultMapper;
         this.matchingService = matchingService;
+        this.bedMapper = bedMapper;
+        this.operationLogMapper = operationLogMapper;
+        this.relocationApplicationMapper = relocationApplicationMapper;
+        this.roomMapper = roomMapper;
+        this.majorMapper = majorMapper;
     }
 
     public Map<String, Object> mySurvey(String username) {
@@ -86,13 +101,70 @@ public class DormSelectionService {
                 allocationData.put("matchScore", allocation.getMatchScore());
                 allocationData.put("status", allocation.getStatus());
                 allocationData.put("roommateGroupId", allocation.getRoommateGroupId());
+
+                // 补充楼栋名
+                if (allocation.getRoomId() != null) {
+                    Room allocatedRoom = roomMapper.findById(allocation.getRoomId());
+                    if (allocatedRoom != null && allocatedRoom.getBuildingName() != null) {
+                        allocationData.put("buildingName", allocatedRoom.getBuildingName());
+                    }
+                }
             }
             result.put("allocation", allocationData);
+
+            // 室友脱敏信息
+            List<Map<String, Object>> roommates = new ArrayList<>();
+            if (allocation != null && allocation.getRoomId() != null) {
+                List<AllocationResult> sameRoomAllocs =
+                    allocationResultMapper.findByRoomIdAndBatchId(allocation.getRoomId(), batch.getId());
+
+                List<Questionnaire> matchQuestions = questionnaireMapper.findByQuestionType("match");
+                Set<Long> matchQIds = matchQuestions.stream()
+                    .map(Questionnaire::getId)
+                    .collect(Collectors.toSet());
+
+                for (AllocationResult ar : sameRoomAllocs) {
+                    if (ar.getStudentId().equals(student.getId())) continue;
+
+                    Map<String, Object> roommateData = new HashMap<>();
+                    Student roommate = studentMapper.findById(ar.getStudentId());
+                    if (roommate != null && roommate.getMajorId() != null) {
+                        Major major = majorMapper.findById(roommate.getMajorId().longValue());
+                        roommateData.put("majorName", major != null ? major.getName() : "未知专业");
+                    } else {
+                        roommateData.put("majorName", "未知专业");
+                    }
+
+                    List<StudentAnswer> answers = studentAnswerMapper.findByStudentId(ar.getStudentId());
+                    List<String> tags = answers.stream()
+                        .filter(a -> matchQIds.contains(a.getQId()))
+                        .map(StudentAnswer::getOptionText)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toList());
+                    roommateData.put("tags", tags);
+
+                    roommates.add(roommateData);
+                }
+            }
+            result.put("roommates", roommates);
+
             result.put("questions", Collections.emptyList());
 
             // 检查是否已重新匹配过
             int reallocated = countReallocations(allocation);
             batchData.put("reallocationUsed", reallocated);
+
+            // 入住后调换信息
+            if (student.getStatus() != null && student.getStatus() == 1 && student.getRoomId() != null) {
+                int thisYear = java.time.LocalDateTime.now().getYear();
+                int yearlyCount = relocationApplicationMapper.countApprovedOrExecutedInYear(student.getId(), thisYear);
+                int pendingCount = relocationApplicationMapper.countPendingOrApproved(student.getId());
+                Map<String, Object> relocationInfo = new HashMap<>();
+                relocationInfo.put("relocationUsedThisYear", yearlyCount);
+                relocationInfo.put("hasPendingApplication", pendingCount > 0);
+                relocationInfo.put("maxRelocationPerYear", 1);
+                result.put("relocationInfo", relocationInfo);
+            }
         } else {
             // running 阶段返回问卷
             List<StudentAnswer> existingAnswers = studentAnswerMapper.findByStudentId(student.getId());
@@ -234,9 +306,40 @@ public class DormSelectionService {
         if (allocation == null) {
             throw new RuntimeException("暂无分配结果");
         }
+        if (!"recommended".equals(allocation.getStatus())) {
+            throw new RuntimeException("当前分配状态不允许确认，状态: " + allocation.getStatus());
+        }
+
+        // 先增加房间人数（容量检查），再占床位，防止人数满后床位幽灵占用
+        if (allocation.getRoomId() != null) {
+            int inc = roomMapper.incrementCount(allocation.getRoomId());
+            if (inc == 0) {
+                throw new RuntimeException("房间人数已满，确认失败");
+            }
+        }
+
+        if (allocation.getBedId() != null) {
+            int rows = bedMapper.tryOccupy(allocation.getBedId());
+            if (rows == 0) {
+                // 床位被占且人数已加，需回滚人数
+                if (allocation.getRoomId() != null) {
+                    roomMapper.decrementCount(allocation.getRoomId());
+                }
+                throw new RuntimeException("床位已被占用，请重新选择");
+            }
+        }
 
         allocationResultMapper.updateStatus(allocation.getId(), "confirmed");
         updateStudentRoom(student, allocation);
+
+        // 写操作日志
+        OperationLog log = new OperationLog();
+        log.setStudentId(student.getId());
+        log.setOperatorType("student");
+        log.setOperatorId(student.getStudentNo());
+        log.setAction("确认宿舍");
+        log.setDetail("{\"allocationId\":" + allocation.getId() + ", \"roomId\":" + allocation.getRoomId() + "}");
+        operationLogMapper.insert(log);
 
         Map<String, Object> result = new HashMap<>();
         result.put("message", "确认成功");
@@ -283,16 +386,23 @@ public class DormSelectionService {
             throw new RuntimeException("重新匹配失败: " + e.getMessage());
         }
 
+        // 写操作日志
+        OperationLog log = new OperationLog();
+        log.setStudentId(student.getId());
+        log.setOperatorType("student");
+        log.setOperatorId(student.getStudentNo());
+        log.setAction("智能重匹配");
+        log.setDetail("{\"oldAllocationId\":" + allocation.getId() + "}");
+        operationLogMapper.insert(log);
+
         Map<String, Object> result = new HashMap<>();
         result.put("message", "已申请重新匹配，请等待新结果");
         return result;
     }
 
     private int countReallocations(AllocationResult current) {
-        if (current == null) return 0;
-        List<AllocationResult> history = allocationResultMapper.findByStudentId(current.getStudentId());
-        // 第一条是初始分配，之后每多一条就是一次重新匹配
-        return Math.max(0, history.size() - 1);
+        if (current == null || current.getReallocationCount() == null) return 0;
+        return current.getReallocationCount();
     }
 
     private void updateStudentRoom(Student student, AllocationResult allocation) {

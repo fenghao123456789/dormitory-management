@@ -73,18 +73,19 @@ public interface AllocationResultMapper {
     List<AllocationResult> findByRoomId(Long roomId);
 
     @Insert("INSERT INTO allocation_result(student_id, batch_id, roommate_group_id, room_id, bed_id, " +
-            "match_score, status, create_time, update_time) " +
+            "match_score, reallocation_count, status, created_at, updated_at) " +
             "VALUES(#{studentId}, #{batchId}, #{roommateGroupId}, #{roomId}, #{bedId}, " +
-            "#{matchScore}, #{status}, NOW(), NOW())")
+            "#{matchScore}, #{reallocationCount}, #{status}, NOW(), NOW())")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(AllocationResult result);
 
     @Update("UPDATE allocation_result SET student_id = #{studentId}, batch_id = #{batchId}, " +
             "roommate_group_id = #{roommateGroupId}, room_id = #{roomId}, bed_id = #{bedId}, " +
-            "match_score = #{matchScore}, status = #{status}, update_time = NOW() WHERE id = #{id}")
+            "match_score = #{matchScore}, reallocation_count = #{reallocationCount}, " +
+            "status = #{status}, updated_at = NOW() WHERE id = #{id}")
     int update(AllocationResult result);
 
-    @Update("UPDATE allocation_result SET status = #{status}, update_time = NOW() WHERE id = #{id}")
+    @Update("UPDATE allocation_result SET status = #{status}, updated_at = NOW() WHERE id = #{id}")
     int updateStatus(@Param("id") Long id, @Param("status") String status);
 
     @Delete("DELETE FROM allocation_result WHERE id = #{id}")
@@ -102,5 +103,16 @@ public interface AllocationResultMapper {
             "LEFT JOIN dorm_batch db ON ar.batch_id = db.id " +
             "WHERE ar.student_id = #{studentId} AND ar.batch_id = #{batchId}")
     AllocationResult findByStudentIdAndBatchId(@Param("studentId") Long studentId, @Param("batchId") Long batchId);
+
+    @Select("SELECT ar.*, s.name as student_name, s.student_no, " +
+            "r.room_number, bk.bed_number, db.name as batch_name " +
+            "FROM allocation_result ar " +
+            "LEFT JOIN students s ON ar.student_id = s.id " +
+            "LEFT JOIN rooms r ON ar.room_id = r.id " +
+            "LEFT JOIN bed bk ON ar.bed_id = bk.id " +
+            "LEFT JOIN dorm_batch db ON ar.batch_id = db.id " +
+            "WHERE ar.room_id = #{roomId} AND ar.batch_id = #{batchId} " +
+            "ORDER BY ar.id")
+    List<AllocationResult> findByRoomIdAndBatchId(@Param("roomId") Long roomId, @Param("batchId") Long batchId);
 
 }

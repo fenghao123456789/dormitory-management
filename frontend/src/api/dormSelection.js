@@ -7,7 +7,9 @@ export const dormSelectionAPI = {
 
   confirmAllocation: () => api.post('/dorm-selection/confirm-allocation'),
 
-  requestReallocation: () => api.post('/dorm-selection/request-reallocation')
+  requestReallocation: () => api.post('/dorm-selection/request-reallocation'),
+
+  myNotifications: () => api.get('/dorm-selection/my-notifications')
 }
 
 export default dormSelectionAPI

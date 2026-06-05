@@ -126,7 +126,10 @@ public class StudentService {
 
     private void releaseStudentResources(Student student) {
         if (student.getRoomId() != null) {
-            roomMapper.decrementCount(student.getRoomId());
+            int dec = roomMapper.decrementCount(student.getRoomId());
+            if (dec == 0) {
+                System.err.println("警告: 房间[" + student.getRoomId() + "]人数减减失败(可能已为0)");
+            }
             if (student.getBedNumber() != null) {
                 releaseBed(student.getRoomId(), student.getBedNumber());
             }
@@ -194,7 +197,10 @@ public class StudentService {
             bedMapper.updateOccupied(available.getId(), 1);
         }
 
-        roomMapper.incrementCount(newRoom.getId());
+        int inc = roomMapper.incrementCount(newRoom.getId());
+        if (inc == 0) {
+            throw new RuntimeException("目标房间已满，无法入住");
+        }
         student.setStatus(1);
         if (student.getCheckInDate() == null) {
             student.setCheckInDate(LocalDateTime.now());
@@ -278,7 +284,10 @@ public class StudentService {
         releaseStudentResources(student);
 
         // 占用新房间/床位
-        roomMapper.incrementCount(newRoomId);
+        int inc = roomMapper.incrementCount(newRoomId);
+        if (inc == 0) {
+            throw new RuntimeException("目标房间已满，无法调宿");
+        }
         bedMapper.updateOccupied(newBedId, 1);
 
         student.setRoomId(newRoomId);

@@ -40,6 +40,9 @@ public interface BatchRoomMapper {
     @Delete("DELETE FROM batch_room WHERE batch_id = #{batchId} AND room_id = #{roomId}")
     int deleteByBatchAndRoom(@Param("batchId") Long batchId, @Param("roomId") Long roomId);
 
+    @Delete("DELETE FROM batch_room WHERE batch_id = #{batchId}")
+    int deleteByBatchId(Long batchId);
+
     @Select("SELECT COUNT(*) FROM batch_room WHERE batch_id = #{batchId}")
     int countByBatchId(Long batchId);
 

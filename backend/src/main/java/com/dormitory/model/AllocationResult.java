@@ -13,6 +13,7 @@ public class AllocationResult {
     private Long roomId;
     private Long bedId;
     private BigDecimal matchScore;
+    private Integer reallocationCount;
     private String status;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

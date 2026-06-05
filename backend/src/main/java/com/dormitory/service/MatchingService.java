@@ -2,6 +2,7 @@ package com.dormitory.service;
 
 import com.dormitory.mapper.*;
 import com.dormitory.model.*;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +50,7 @@ public class MatchingService {
         this.notificationMapper = notificationMapper;
     }
 
+    @Async("matchingExecutor")
     @Transactional
     public void executeMatching(Long batchId) {
         DormBatch batch = batchMapper.findById(batchId);
@@ -293,6 +295,22 @@ public class MatchingService {
             lastGroup.students.addAll(leftover);
         }
 
+        // 计算每个学生在组内的平均匹配度得分
+        for (StudentGroup g : groups) {
+            for (Student s : g.students) {
+                int si = students.indexOf(s);
+                double total = 0;
+                int count = 0;
+                for (Student m : g.students) {
+                    if (s.equals(m)) continue;
+                    int mi = students.indexOf(m);
+                    total += scores[si][mi];
+                    count++;
+                }
+                g.matchScores.put(s.getId(), count > 0 ? total / count : 0);
+            }
+        }
+
         return groups;
     }
 
@@ -448,17 +466,8 @@ public class MatchingService {
             }
 
             group.beds.add(assigned);
-            bedMapper.updateOccupied(assigned.getId(), 1);
-
-            // 更新学生记录
-            student.setRoomId(room.getId());
-            student.setBedNumber(assigned.getBedNumber());
-            studentMapper.update(student);
-        }
-
-        // 更新房间人数
-        for (int i = 0; i < group.students.size(); i++) {
-            roomMapper.incrementCount(room.getId());
+            // 匹配阶段仅做逻辑推荐，不占用床位、不更新学生记录、不增加房间人数
+            // 实际占用在 confirmAllocation() 或 confirmAllRecommendations() 时执行
         }
     }
 
@@ -496,7 +505,9 @@ public class MatchingService {
         ar.setRoommateGroupId(groupId);
         ar.setRoomId(group.room.getId());
         ar.setBedId(bed.getId());
-        ar.setMatchScore(BigDecimal.ZERO); // 未提交问卷的学生为0分
+        Double score = group.matchScores.getOrDefault(student.getId(), 0.0);
+        ar.setMatchScore(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP));
+        ar.setReallocationCount(0);
         ar.setStatus("recommended");
         return ar;
     }
@@ -514,15 +525,7 @@ public class MatchingService {
         Student student = studentMapper.findById(studentId);
         if (student == null) throw new RuntimeException("学生不存在");
 
-        // 释放原床位和房间
-        if (oldResult.getBedId() != null) {
-            bedMapper.updateOccupied(oldResult.getBedId(), 0);
-        }
-        if (oldResult.getRoomId() != null) {
-            roomMapper.decrementCount(oldResult.getRoomId());
-        }
-
-        // 从旧室友组中移除该学生
+        // 从旧室友组中移除该学生（匹配阶段无物理资源占用，无需释放床位和房间）
         if (oldResult.getRoommateGroupId() != null) {
             RoommateGroup oldGroup = roommateGroupMapper.findById(oldResult.getRoommateGroupId());
             if (oldGroup != null) {
@@ -550,11 +553,61 @@ public class MatchingService {
             throw new RuntimeException("无可用房间重新分配");
         }
 
-        // 在有空位的房间中选一个床位
-        Room targetRoom = compatibleRooms.stream()
-                .filter(r -> r.getCurrentCount() < r.getCapacity())
-                .findFirst()
-                .orElse(compatibleRooms.get(0));
+        // 对每个候选房间计算与已入住室友的兼容性，选最高分
+        List<Questionnaire> matchQuestions = questionnaireMapper.findByIsActive(1).stream()
+                .filter(q -> "match".equals(q.getQuestionType()))
+                .collect(Collectors.toList());
+        Map<Long, QuestionOption> optionMap = new HashMap<>();
+        Map<Long, Questionnaire> questionMap = new HashMap<>();
+        for (Questionnaire q : matchQuestions) {
+            questionMap.put(q.getId(), q);
+            for (QuestionOption opt : questionOptionMapper.findByQId(q.getId())) {
+                optionMap.put(opt.getId(), opt);
+            }
+        }
+        Map<Long, Map<Long, Long>> studentAnswerMap = new HashMap<>();
+        Map<Long, Long> myAnswers = new HashMap<>();
+        List<StudentAnswer> answers = studentAnswerMapper.findByStudentId(studentId);
+        for (StudentAnswer ans : answers) {
+            myAnswers.put(ans.getQId(), ans.getOptionId());
+        }
+        studentAnswerMap.put(studentId, myAnswers);
+
+        Room bestRoom = null;
+        double bestScore = -Double.MAX_VALUE;
+
+        for (Room room : compatibleRooms) {
+            if (room.getAvailableBeds() <= 0) continue;
+            // 获取该房间已入住的学生
+            List<Student> occupants = studentMapper.findByRoomId(room.getId());
+            if (occupants.isEmpty()) {
+                if (bestRoom == null) bestRoom = room;
+                continue;
+            }
+            double totalScore = 0;
+            int count = 0;
+            for (Student occupant : occupants) {
+                if (!studentAnswerMap.containsKey(occupant.getId())) {
+                    List<StudentAnswer> occAnswers = studentAnswerMapper.findByStudentId(occupant.getId());
+                    Map<Long, Long> occAnsMap = new HashMap<>();
+                    for (StudentAnswer ans : occAnswers) {
+                        occAnsMap.put(ans.getQId(), ans.getOptionId());
+                    }
+                    studentAnswerMap.put(occupant.getId(), occAnsMap);
+                }
+                double s = computeCompatibility(student, occupant, matchQuestions,
+                        optionMap, questionMap, studentAnswerMap, batch);
+                totalScore += s;
+                count++;
+            }
+            double avgScore = count > 0 ? totalScore / count : 0;
+            if (avgScore > bestScore) {
+                bestScore = avgScore;
+                bestRoom = room;
+            }
+        }
+
+        Room targetRoom = bestRoom != null ? bestRoom : compatibleRooms.get(0);
 
         List<Bed> availableBeds = bedMapper.findAvailableByRoomId(targetRoom.getId());
         if (availableBeds.isEmpty()) {
@@ -571,27 +624,46 @@ public class MatchingService {
         }
         if (assigned == null) assigned = availableBeds.get(0);
 
-        bedMapper.updateOccupied(assigned.getId(), 1);
-        roomMapper.incrementCount(targetRoom.getId());
+        // 匹配阶段仅更新逻辑推荐，不占用物理资源（床位/房间在确认时占用）
 
-        // 更新学生记录
-        student.setRoomId(targetRoom.getId());
-        student.setBedNumber(assigned.getBedNumber());
-        studentMapper.update(student);
+        // 保留原始分配记录（标为 adjusted），新建一条 recommended 记录
+        oldResult.setStatus("adjusted");
+        oldResult.setRoommateGroupId(null);
+        allocationResultMapper.update(oldResult);
 
         AllocationResult newResult = new AllocationResult();
         newResult.setStudentId(studentId);
         newResult.setBatchId(batchId);
         newResult.setRoomId(targetRoom.getId());
         newResult.setBedId(assigned.getId());
-        newResult.setMatchScore(oldResult.getMatchScore());
+        newResult.setMatchScore(BigDecimal.valueOf(Math.max(0, bestScore)));
+        newResult.setReallocationCount(
+                oldResult.getReallocationCount() != null ? oldResult.getReallocationCount() + 1 : 1);
         newResult.setStatus("recommended");
 
+        // 加入新房间的室友组（或新建）
+        List<RoommateGroup> roomGroups = roommateGroupMapper.findByRoomId(targetRoom.getId());
+        RoommateGroup targetGroup = null;
+        for (RoommateGroup rg : roomGroups) {
+            if (rg.getMemberIdList() != null && rg.getMemberIdList().size() < 4) {
+                targetGroup = rg;
+                break;
+            }
+        }
+        if (targetGroup != null) {
+            List<Long> members = targetGroup.getMemberIdList();
+            members.add(studentId);
+            targetGroup.setMemberIdList(members);
+            roommateGroupMapper.update(targetGroup);
+        } else {
+            targetGroup = new RoommateGroup();
+            targetGroup.setBatchId(batchId);
+            targetGroup.setRoomId(targetRoom.getId());
+            targetGroup.setMemberIdList(new ArrayList<>(List.of(studentId)));
+            roommateGroupMapper.insert(targetGroup);
+        }
+        newResult.setRoommateGroupId(targetGroup.getId());
         allocationResultMapper.insert(newResult);
-
-        oldResult.setStatus("adjusted");
-        oldResult.setRoommateGroupId(null);
-        allocationResultMapper.update(oldResult);
     }
 
     private boolean isGenderCompatible(Building building, String gender) {
@@ -610,5 +682,6 @@ public class MatchingService {
         List<Student> students = new ArrayList<>();
         Room room;
         List<Bed> beds = new ArrayList<>();
+        Map<Long, Double> matchScores = new HashMap<>();
     }
 }

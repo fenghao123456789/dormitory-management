@@ -22,6 +22,7 @@ public class DormBatchService {
     private final RoomMapper roomMapper;
     private final RoommateGroupMapper roommateGroupMapper;
     private final NotificationMapper notificationMapper;
+    private final RelocationApplicationMapper relocationApplicationMapper;
     private final MatchingService matchingService;
 
     public DormBatchService(DormBatchMapper batchMapper, CollegeMapper collegeMapper,
@@ -30,6 +31,7 @@ public class DormBatchService {
                             BedMapper bedMapper, RoomMapper roomMapper,
                             RoommateGroupMapper roommateGroupMapper,
                             NotificationMapper notificationMapper,
+                            RelocationApplicationMapper relocationApplicationMapper,
                             MatchingService matchingService) {
         this.batchMapper = batchMapper;
         this.collegeMapper = collegeMapper;
@@ -41,6 +43,7 @@ public class DormBatchService {
         this.roomMapper = roomMapper;
         this.roommateGroupMapper = roommateGroupMapper;
         this.notificationMapper = notificationMapper;
+        this.relocationApplicationMapper = relocationApplicationMapper;
         this.matchingService = matchingService;
     }
 
@@ -167,6 +170,11 @@ public class DormBatchService {
         if (!"running".equals(batch.getMatchStatus())) {
             throw new RuntimeException("只有running状态的批次才能手动截止，当前状态: " + batch.getMatchStatus());
         }
+        // 清空该批次学生的问卷答案
+        List<com.dormitory.model.Student> batchStudents = studentMapper.findByDormBatchId(batch.getId());
+        for (com.dormitory.model.Student s : batchStudents) {
+            studentAnswerMapper.deleteByStudentId(s.getId());
+        }
         // 清空该批次学生的 dorm_batch_id
         studentMapper.clearDormBatchIdByBatchId(batch.getId());
         batchMapper.updateStatus(id, "cancelled");
@@ -192,6 +200,25 @@ public class DormBatchService {
         List<com.dormitory.model.AllocationResult> unconfirmed =
                 allocationResultMapper.findByBatchIdAndStatus(batchId, "recommended");
         for (com.dormitory.model.AllocationResult ar : unconfirmed) {
+            // 先增房间人数，再占床位（防止满员后床位幽灵占用）
+            if (ar.getRoomId() != null) {
+                int inc = roomMapper.incrementCount(ar.getRoomId());
+                if (inc == 0) {
+                    System.err.println("警告: 自动确认时房间[" + ar.getRoomId() + "]人数更新失败，跳过学生[" + ar.getStudentId() + "]");
+                    continue;
+                }
+            }
+            if (ar.getBedId() != null) {
+                int rows = bedMapper.tryOccupy(ar.getBedId());
+                if (rows == 0) {
+                    // 床位占用失败，回滚房间人数
+                    if (ar.getRoomId() != null) {
+                        roomMapper.decrementCount(ar.getRoomId());
+                    }
+                    System.err.println("警告: 自动确认时床位[" + ar.getBedId() + "]已被占用，跳过学生[" + ar.getStudentId() + "]");
+                    continue;
+                }
+            }
             allocationResultMapper.updateStatus(ar.getId(), "auto_confirmed");
             // 更新学生房间和床位信息
             com.dormitory.model.Student student = studentMapper.findById(ar.getStudentId());
@@ -216,17 +243,20 @@ public class DormBatchService {
             throw new RuntimeException("只有pending/finished/cancelled状态的批次才能重置，当前状态: " + batch.getMatchStatus());
         }
 
-        // 释放该批次所有分配结果占用的资源
+        // 释放该批次所有分配结果占用的物理资源（仅已确认的，recommended 无物理占用）
         List<com.dormitory.model.AllocationResult> results =
                 allocationResultMapper.findByBatchId(batch.getId());
         for (com.dormitory.model.AllocationResult ar : results) {
-            // 释放床位
-            if (ar.getBedId() != null) {
-                bedMapper.updateOccupied(ar.getBedId(), 0);
-            }
-            // 减少房间人数
-            if (ar.getRoomId() != null) {
-                roomMapper.decrementCount(ar.getRoomId());
+            if (!"recommended".equals(ar.getStatus())) {
+                if (ar.getBedId() != null) {
+                    bedMapper.updateOccupied(ar.getBedId(), 0);
+                }
+                if (ar.getRoomId() != null) {
+                    int dec = roomMapper.decrementCount(ar.getRoomId());
+                    if (dec == 0) {
+                        System.err.println("警告: 重置批次时房间[" + ar.getRoomId() + "]人数减减失败");
+                    }
+                }
             }
             // 清空学生记录
             com.dormitory.model.Student student = studentMapper.findById(ar.getStudentId());
@@ -239,12 +269,18 @@ public class DormBatchService {
 
         // 清空该批次学生的 dorm_batch_id
         studentMapper.clearDormBatchIdByBatchId(batch.getId());
+        // 清空该批次学生的问卷答案
+        for (com.dormitory.model.AllocationResult ar : results) {
+            studentAnswerMapper.deleteByStudentId(ar.getStudentId());
+        }
         // 清空该批次的分配结果
         allocationResultMapper.deleteByBatchId(batch.getId());
         // 清空该批次的室友组
         roommateGroupMapper.deleteByBatchId(batch.getId());
         // 清空该批次的通知
         notificationMapper.deleteByBatchId(batch.getId());
+        // 清空该批次的调换申请
+        relocationApplicationMapper.deleteByBatchId(batch.getId());
 
         batchMapper.updateStatus(id, "pending");
         return batchMapper.findById(id);
@@ -260,6 +296,43 @@ public class DormBatchService {
                 || "matching".equals(batch.getMatchStatus())) {
             throw new RuntimeException("运行中、匹配中或确认中的批次不能删除");
         }
+
+        // 释放该批次所有分配结果占用的物理资源（仅已确认的，recommended 无物理占用）
+        List<com.dormitory.model.AllocationResult> results =
+                allocationResultMapper.findByBatchId(batch.getId());
+        for (com.dormitory.model.AllocationResult ar : results) {
+            if (!"recommended".equals(ar.getStatus())) {
+                if (ar.getBedId() != null) {
+                    bedMapper.updateOccupied(ar.getBedId(), 0);
+                }
+                if (ar.getRoomId() != null) {
+                    int dec = roomMapper.decrementCount(ar.getRoomId());
+                    if (dec == 0) {
+                        System.err.println("警告: 删除批次时房间[" + ar.getRoomId() + "]人数减减失败");
+                    }
+                }
+            }
+            com.dormitory.model.Student student = studentMapper.findById(ar.getStudentId());
+            if (student != null) {
+                student.setRoomId(null);
+                student.setBedNumber(null);
+                studentMapper.update(student);
+            }
+        }
+
+        // 清空该批次学生的 dorm_batch_id
+        studentMapper.clearDormBatchIdByBatchId(batch.getId());
+        // 清空学生问卷答案
+        for (com.dormitory.model.AllocationResult ar : results) {
+            studentAnswerMapper.deleteByStudentId(ar.getStudentId());
+        }
+        // 清空关联数据
+        allocationResultMapper.deleteByBatchId(batch.getId());
+        roommateGroupMapper.deleteByBatchId(batch.getId());
+        notificationMapper.deleteByBatchId(batch.getId());
+        relocationApplicationMapper.deleteByBatchId(batch.getId());
+        batchRoomMapper.deleteByBatchId(batch.getId());
+        // 删除批次本身
         batchMapper.deleteById(id);
     }
 

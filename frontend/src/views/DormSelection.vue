@@ -100,6 +100,7 @@
         </template>
 
         <el-descriptions :column="2" border>
+          <el-descriptions-item label="楼栋">{{ buildingName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="房间号">{{ allocation.roomNumber || '-' }}</el-descriptions-item>
           <el-descriptions-item label="床位号">{{ allocation.bedNumber || '-' }}</el-descriptions-item>
           <el-descriptions-item label="匹配度">{{ allocation.matchScore }}%</el-descriptions-item>
@@ -110,7 +111,41 @@
           </el-descriptions-item>
         </el-descriptions>
 
+        <!-- 室友脱敏信息 -->
+        <div v-if="roommates.length > 0" class="roommate-section">
+          <h4 class="roommate-title">室友信息</h4>
+          <div class="roommate-grid">
+            <div v-for="(rm, idx) in roommates" :key="idx" class="roommate-card">
+              <div class="roommate-card-header">
+                <span class="roommate-index">室友 {{ idx + 1 }}</span>
+                <span class="roommate-major">{{ rm.majorName }}</span>
+              </div>
+              <div class="roommate-tags">
+                <el-tag
+                  v-for="(tag, tIdx) in rm.tags"
+                  :key="tIdx"
+                  size="small"
+                  type="info"
+                  class="roommate-tag"
+                >
+                  {{ tag }}
+                </el-tag>
+                <el-tag v-if="!rm.tags || rm.tags.length === 0" size="small" type="info">
+                  未填写问卷
+                </el-tag>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div v-if="batchConfirming && allocation.status === 'recommended'" class="action-bar">
+          <el-alert
+            title="你的宿舍推荐已生成！请在截止时间前确认或调整"
+            type="success"
+            show-icon
+            :closable="true"
+            style="margin-bottom: 16px;"
+          />
           <el-button type="primary" @click="handleConfirm" :loading="confirmLoading">
             确认入住
           </el-button>
@@ -120,10 +155,30 @@
             :loading="reallocateLoading"
             :disabled="reallocationUsed >= 1"
           >
-            重新匹配
+            换一个宿舍
           </el-button>
           <span v-if="reallocationUsed >= 1" class="text-hint">
             (已使用重新匹配机会)
+          </span>
+        </div>
+
+        <!-- 入住后显示调换申请入口 -->
+        <div v-if="allocation && (allocation.status === 'confirmed' || allocation.status === 'auto_confirmed')" class="action-bar">
+          <el-button
+            v-if="relocationInfo && relocationInfo.relocationUsedThisYear < relocationInfo.maxRelocationPerYear && !relocationInfo.hasPendingApplication"
+            type="primary"
+            @click="showRelocationDialog = true"
+          >
+            申请调换
+          </el-button>
+          <el-tag v-else-if="relocationInfo && relocationInfo.hasPendingApplication" type="warning">
+            调换申请处理中
+          </el-tag>
+          <el-tag v-else type="info">
+            本年度调换次数已用完
+          </el-tag>
+          <span class="text-hint" v-if="relocationInfo">
+            (本年度已使用 {{ relocationInfo.relocationUsedThisYear }}/{{ relocationInfo.maxRelocationPerYear }} 次)
           </span>
         </div>
       </el-card>
@@ -132,6 +187,28 @@
         <el-empty description="暂无分配结果" />
       </el-card>
     </div>
+
+    <!-- 调换申请对话框 -->
+    <el-dialog v-model="showRelocationDialog" title="申请调换宿舍" width="500px">
+      <el-form :model="relocationForm" label-width="100px">
+        <el-form-item label="申请理由" required>
+          <el-input
+            v-model="relocationForm.reason"
+            type="textarea"
+            :rows="3"
+            placeholder="请详细说明调换原因..."
+            maxlength="500"
+            show-word-limit
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showRelocationDialog = false">取消</el-button>
+        <el-button type="primary" @click="handleRelocationApply" :loading="relocationApplying">
+          提交申请
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -140,6 +217,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Loading, Clock } from '@element-plus/icons-vue'
 import { dormSelectionAPI } from '@/api/dormSelection'
+import { relocationAPI } from '@/api/relocation'
 
 const loading = ref(true)
 const submitting = ref(false)
@@ -154,6 +232,14 @@ const questions = ref([])
 const hasSubmitted = ref(false)
 const reallocationUsed = ref(0)
 const formData = reactive({})
+const roommates = ref([])
+const buildingName = ref('')
+const relocationInfo = ref(null)
+
+// 调换申请
+const showRelocationDialog = ref(false)
+const relocationApplying = ref(false)
+const relocationForm = reactive({ reason: '' })
 
 const batchRunning = computed(() => batch.matchStatus === 'running')
 const batchConfirming = computed(() => batch.matchStatus === 'confirming')
@@ -197,6 +283,9 @@ const loadSurvey = async () => {
     }
     hasSubmitted.value = data.student?.hasSubmitted || false
     allocation.value = data.allocation || null
+    buildingName.value = data.allocation?.buildingName || ''
+    roommates.value = data.roommates || []
+    relocationInfo.value = data.relocationInfo || null
 
     const qs = data.questions || []
     questions.value = qs
@@ -284,6 +373,25 @@ const handleReallocate = async () => {
   }
 }
 
+const handleRelocationApply = async () => {
+  if (!relocationForm.reason.trim()) {
+    ElMessage.warning('请填写申请理由')
+    return
+  }
+  relocationApplying.value = true
+  try {
+    await relocationAPI.apply({ reason: relocationForm.reason })
+    ElMessage.success('调换申请已提交')
+    showRelocationDialog.value = false
+    relocationForm.reason = ''
+    loadSurvey()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '申请失败')
+  } finally {
+    relocationApplying.value = false
+  }
+}
+
 onMounted(() => {
   loadSurvey()
 })
@@ -339,6 +447,65 @@ onMounted(() => {
 
 .result-card {
   margin-bottom: 20px;
+}
+
+.roommate-section {
+  margin-top: 24px;
+}
+
+.roommate-title {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.roommate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.roommate-card {
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  padding: 16px;
+  background: #fafafa;
+  transition: box-shadow 0.2s;
+}
+
+.roommate-card:hover {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.roommate-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.roommate-index {
+  font-size: 13px;
+  font-weight: 600;
+  color: #409eff;
+}
+
+.roommate-major {
+  font-size: 13px;
+  color: #606266;
+}
+
+.roommate-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.roommate-tag {
+  font-size: 12px;
 }
 
 .action-bar {

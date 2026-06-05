@@ -1,6 +1,7 @@
 package com.dormitory.controller;
 
 import com.dormitory.service.DormSelectionService;
+import com.dormitory.service.NotificationService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -15,9 +16,27 @@ import java.util.Map;
 public class DormSelectionController {
 
     private final DormSelectionService dormSelectionService;
+    private final NotificationService notificationService;
 
-    public DormSelectionController(DormSelectionService dormSelectionService) {
+    public DormSelectionController(DormSelectionService dormSelectionService,
+                                   NotificationService notificationService) {
         this.dormSelectionService = dormSelectionService;
+        this.notificationService = notificationService;
+    }
+
+    /** 学生查看自己的通知 */
+    @GetMapping("/my-notifications")
+    public Map<String, Object> myNotifications(Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<?> notifications = notificationService.getMyNotifications(authentication.getName());
+            result.put("code", 200);
+            result.put("data", notifications);
+        } catch (RuntimeException e) {
+            result.put("code", 400);
+            result.put("message", e.getMessage());
+        }
+        return result;
     }
 
     @GetMapping("/my-survey")

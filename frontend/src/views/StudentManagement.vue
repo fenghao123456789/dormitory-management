@@ -4,7 +4,11 @@
       <template #header>
         <div class="card-header">
           <span>学生管理</span>
-          <div class="header-actions">
+          <el-tabs v-model="activeTab" style="flex: 1; margin-left: 20px;">
+            <el-tab-pane label="学生列表" name="students" />
+            <el-tab-pane label="调换申请" name="relocations" />
+          </el-tabs>
+          <div class="header-actions" v-show="activeTab === 'students'">
             <el-input
               v-model="searchName"
               placeholder="搜索学生姓名"
@@ -26,6 +30,7 @@
         </div>
       </template>
       
+      <div v-show="activeTab === 'students'">
       <el-table :data="students" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="studentNo" label="学号" width="120" />
@@ -96,6 +101,79 @@
         @current-change="loadStudents"
         style="margin-top: 20px; justify-content: flex-end;"
       />
+      </div>
+
+      <!-- 调换申请标签页 -->
+      <div v-show="activeTab === 'relocations'">
+        <div style="margin-bottom: 12px;">
+          <el-radio-group v-model="relocationStatusFilter" @change="loadRelocations">
+            <el-radio-button label="">全部</el-radio-button>
+            <el-radio-button label="pending">待审核</el-radio-button>
+            <el-radio-button label="approved">已通过</el-radio-button>
+            <el-radio-button label="rejected">已拒绝</el-radio-button>
+            <el-radio-button label="executed">已执行</el-radio-button>
+          </el-radio-group>
+        </div>
+
+        <el-table :data="relocationApps" v-loading="relocationLoading" stripe>
+          <el-table-column prop="id" label="ID" width="60" />
+          <el-table-column prop="studentName" label="学生姓名" width="100" />
+          <el-table-column prop="studentNo" label="学号" width="120" />
+          <el-table-column label="当前房间" width="120">
+            <template #default="{ row }">
+              {{ row.currentBuildingName }} {{ row.currentRoomNumber }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="reason" label="申请理由" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="status" label="状态" width="90">
+            <template #default="{ row }">
+              <el-tag :type="relocationStatusTag(row.status)">
+                {{ relocationStatusLabel(row.status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="reviewComment" label="审核意见" width="150" show-overflow-tooltip />
+          <el-table-column label="新房间" width="120">
+            <template #default="{ row }">
+              <span v-if="row.newRoomNumber">{{ row.newBuildingName }} {{ row.newRoomNumber }}</span>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="申请时间" width="160">
+            <template #default="{ row }">
+              {{ formatTime(row.createdAt) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="200" fixed="right">
+            <template #default="{ row }">
+              <el-button
+                v-if="row.status === 'pending'"
+                type="success"
+                link
+                @click="handleApprove(row)"
+              >
+                通过
+              </el-button>
+              <el-button
+                v-if="row.status === 'pending'"
+                type="danger"
+                link
+                @click="handleReject(row)"
+              >
+                拒绝
+              </el-button>
+              <el-button
+                v-if="row.status === 'approved'"
+                type="primary"
+                link
+                @click="handleExecuteRelocation(row)"
+              >
+                执行调换
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
     </el-card>
     
     <!-- 添加/编辑对话框 -->
@@ -255,13 +333,14 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search } from '@element-plus/icons-vue'
 import { getStudents, createStudent, updateStudent, checkOutStudent, deleteStudent, relocateStudent as relocateStudentAPI } from '../api/student'
 import { getRooms, getRoomsByBuilding } from '../api/room'
 import { buildingAPI } from '../api/building'
 import { getAvailableBeds } from '../api/bed'
+import { relocationAPI } from '../api/relocation'
 
 const loading = ref(false)
 const students = ref([])
@@ -325,7 +404,8 @@ const relocateLoading = ref(false)
 const relocateForm = reactive({
   buildingId: null,
   roomId: null,
-  bedId: null
+  bedId: null,
+  _appId: null
 })
 const targetRooms = ref([])
 const targetBeds = ref([])
@@ -367,6 +447,7 @@ const handleRelocate = (row) => {
   relocateForm.buildingId = null
   relocateForm.roomId = null
   relocateForm.bedId = null
+  relocateForm._appId = null
   targetRooms.value = []
   targetBeds.value = []
   relocateVisible.value = true
@@ -391,22 +472,124 @@ const handleRelocateSubmit = async () => {
   }
   relocateLoading.value = true
   try {
-    await relocateStudentAPI(relocateStudent.value.id, {
-      roomId: relocateForm.roomId,
-      bedId: relocateForm.bedId
-    })
-    ElMessage.success('调宿成功')
+    if (relocateForm._appId) {
+      await relocationAPI.execute(relocateForm._appId, {
+        roomId: relocateForm.roomId,
+        bedId: relocateForm.bedId
+      })
+      ElMessage.success('调换执行成功')
+      relocateForm._appId = null
+      loadRelocations()
+    } else {
+      await relocateStudentAPI(relocateStudent.value.id, {
+        roomId: relocateForm.roomId,
+        bedId: relocateForm.bedId
+      })
+      ElMessage.success('调宿成功')
+    }
     relocateVisible.value = false
     loadStudents()
     loadRooms()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '调宿失败')
+    ElMessage.error(error.response?.data?.message || '操作失败')
   } finally {
     relocateLoading.value = false
   }
 }
 
-const isAdmin = computed(() => {
+// 调换申请相关
+const activeTab = ref('students')
+const relocationApps = ref([])
+const relocationLoading = ref(false)
+const relocationStatusFilter = ref('')
+
+const relocationStatusTag = (s) => {
+  return { pending: 'warning', approved: 'success', rejected: 'danger', executed: 'info' }[s] || 'info'
+}
+const relocationStatusLabel = (s) => {
+  return { pending: '待审核', approved: '已通过', rejected: '已拒绝', executed: '已执行' }[s] || s
+}
+
+const formatTime = (time) => {
+  if (!time) return '-'
+  return new Date(time).toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit'
+  })
+}
+
+const loadRelocations = async () => {
+  relocationLoading.value = true
+  try {
+    const params = relocationStatusFilter.value ? { status: relocationStatusFilter.value } : {}
+    const res = await relocationAPI.listApplications(params)
+    relocationApps.value = res.data || []
+  } catch (error) {
+    ElMessage.error('加载调换申请失败')
+  } finally {
+    relocationLoading.value = false
+  }
+}
+
+const handleApprove = async (row) => {
+  try {
+    const { value: comment } = await ElMessageBox.prompt('请输入审批意见（可选）', '审批通过', {
+      confirmButtonText: '通过',
+      cancelButtonText: '取消',
+      inputType: 'textarea',
+      inputPlaceholder: '审批意见...'
+    })
+    await relocationAPI.approve(row.id, comment || '')
+    ElMessage.success('已审批通过')
+    loadRelocations()
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.response?.data?.message || '操作失败')
+    }
+  }
+}
+
+const handleReject = async (row) => {
+  try {
+    const { value: comment } = await ElMessageBox.prompt('请输入拒绝原因', '拒绝申请', {
+      confirmButtonText: '拒绝',
+      cancelButtonText: '取消',
+      inputType: 'textarea',
+      inputPlaceholder: '拒绝原因...'
+    })
+    if (!comment || !comment.trim()) {
+      ElMessage.warning('请填写拒绝原因')
+      return
+    }
+    await relocationAPI.reject(row.id, comment)
+    ElMessage.success('已拒绝')
+    loadRelocations()
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.response?.data?.message || '操作失败')
+    }
+  }
+}
+
+const handleExecuteRelocation = (row) => {
+  // 复用现有的调宿对话框，预填学生信息
+  relocateStudent.value = {
+    id: row.studentId,
+    name: row.studentName,
+    studentNo: row.studentNo,
+    roomId: row.currentRoomId
+  }
+  relocateForm.buildingId = null
+  relocateForm.roomId = null
+  relocateForm.bedId = null
+  targetRooms.value = []
+  targetBeds.value = []
+  // 存储当前申请ID，用于执行时调用
+  relocateForm._appId = row.id
+  relocateVisible.value = true
+}
+
+const isAdmin= computed(() => {
   const user = JSON.parse(localStorage.getItem('user') || '{}')
   return user.role?.toUpperCase() === 'ADMIN'
 })
@@ -596,6 +779,12 @@ const handleDelete = async (row) => {
     }
   }
 }
+
+watch(activeTab, (tab) => {
+  if (tab === 'relocations') {
+    loadRelocations()
+  }
+})
 
 onMounted(async () => {
   await loadBuildings()

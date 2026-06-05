@@ -50,6 +50,9 @@ public interface BedMapper {
     @Update("UPDATE bed SET is_occupied = #{isOccupied} WHERE id = #{id}")
     int updateOccupied(@Param("id") Long id, @Param("isOccupied") Integer isOccupied);
 
+    @Update("UPDATE bed SET is_occupied = 1 WHERE id = #{id} AND is_occupied = 0")
+    int tryOccupy(@Param("id") Long id);
+
     @Delete("DELETE FROM bed WHERE id = #{id}")
     int deleteById(Long id);
 
