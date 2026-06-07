@@ -11,7 +11,7 @@
         </div>
       </template>
       <el-table :data="colleges" v-loading="collegeLoading" stripe>
-        <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column type="index" label="序号" width="80" />
         <el-table-column prop="name" label="学院名称" min-width="300" />
         <el-table-column label="操作" width="150" fixed="right" v-if="isAdmin">
           <template #default="{ row }">
@@ -40,7 +40,7 @@
       </div>
 
       <el-table :data="majors" v-loading="majorLoading" stripe style="margin-top: 10px;">
-        <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column type="index" label="序号" width="80" />
         <el-table-column prop="name" label="专业名称" min-width="250" />
         <el-table-column prop="collegeName" label="所属学院" width="200" />
         <el-table-column label="操作" width="150" fixed="right" v-if="isAdmin">

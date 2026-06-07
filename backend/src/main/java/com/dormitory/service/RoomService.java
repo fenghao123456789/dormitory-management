@@ -110,6 +110,7 @@ public class RoomService {
             throw new RuntimeException("房间不存在");
         }
         room.setStatus(status);
+        room.setIsActive(status);
         roomMapper.update(room);
     }
     

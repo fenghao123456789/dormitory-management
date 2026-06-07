@@ -51,7 +51,9 @@ public class DormBatchService {
     }
 
     public List<DormBatch> findAll() {
-        return batchMapper.findAll();
+        List<DormBatch> batches = batchMapper.findAll();
+        fillCounts(batches);
+        return batches;
     }
 
     public DormBatch findById(Long id) {
@@ -59,11 +61,22 @@ public class DormBatchService {
     }
 
     public List<DormBatch> findByCollegeId(Long collegeId) {
-        return batchMapper.findByCollegeId(collegeId);
+        List<DormBatch> batches = batchMapper.findByCollegeId(collegeId);
+        fillCounts(batches);
+        return batches;
     }
 
     public List<DormBatch> findByMatchStatus(String matchStatus) {
-        return batchMapper.findByMatchStatus(matchStatus);
+        List<DormBatch> batches = batchMapper.findByMatchStatus(matchStatus);
+        fillCounts(batches);
+        return batches;
+    }
+
+    private void fillCounts(List<DormBatch> batches) {
+        for (DormBatch batch : batches) {
+            batch.setRoomCount(batchRoomMapper.countByBatchId(batch.getId()));
+            batch.setStudentCount(studentMapper.countByDormBatchId(batch.getId()));
+        }
     }
 
     @Transactional
@@ -121,6 +134,18 @@ public class DormBatchService {
                 throw new RuntimeException("结束时间必须在开始时间之后");
             }
         }
+
+        // 前端只发送了修改的字段，用现有值填充 null 字段，防止覆盖数据库
+        if (batch.getName() == null) batch.setName(existing.getName());
+        if (batch.getCollegeId() == null) batch.setCollegeId(existing.getCollegeId());
+        if (batch.getStartTime() == null) batch.setStartTime(existing.getStartTime());
+        if (batch.getEndTime() == null) batch.setEndTime(existing.getEndTime());
+        if (batch.getConfirmDeadline() == null) batch.setConfirmDeadline(existing.getConfirmDeadline());
+        if (batch.getMaxReallocation() == null) batch.setMaxReallocation(existing.getMaxReallocation());
+        if (batch.getAllowMixMajor() == null) batch.setAllowMixMajor(existing.getAllowMixMajor());
+        if (batch.getMajorBonus() == null) batch.setMajorBonus(existing.getMajorBonus());
+        if (batch.getPreferSameFloor() == null) batch.setPreferSameFloor(existing.getPreferSameFloor());
+        if (batch.getMatchStatus() == null) batch.setMatchStatus(existing.getMatchStatus());
 
         batch.setId(id);
         batchMapper.update(batch);

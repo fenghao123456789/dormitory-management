@@ -95,6 +95,9 @@ public interface StudentMapper {
             "WHERE s.dorm_batch_id = #{batchId}")
     List<Student> findByDormBatchId(Long batchId);
 
+    @Select("SELECT COUNT(*) FROM students WHERE dorm_batch_id = #{batchId}")
+    int countByDormBatchId(Long batchId);
+
     @Select("SELECT s.*, r.room_number, b.name as building_name " +
             "FROM students s " +
             "LEFT JOIN rooms r ON s.room_id = r.id " +

@@ -109,7 +109,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { getRooms, createRoom, updateRoom, deleteRoom } from '../api/room'
+import { getRooms, createRoom, updateRoom, deleteRoom, updateRoomStatus } from '../api/room'
 import { buildingAPI } from '../api/building'
 
 const loading = ref(false)
@@ -265,7 +265,7 @@ const handleDelete = async (row) => {
 
 const handleStatusChange = async (row) => {
   try {
-    await updateRoom(row.id, { status: row.status })
+    await updateRoomStatus(row.id, row.status)
     ElMessage.success('状态更新成功')
   } catch (error) {
     ElMessage.error('状态更新失败')

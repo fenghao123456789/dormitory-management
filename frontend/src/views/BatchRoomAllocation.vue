@@ -8,12 +8,22 @@
       </template>
 
       <div class="filter-bar">
-        <el-select v-model="selectedBatchId" placeholder="请选择批次" @change="onBatchChange" style="width: 260px;">
-          <el-option v-for="b in batches" :key="b.id" :label="`${b.name} (${b.collegeName})`" :value="b.id" />
+        <el-select v-model="filterAllocStatus" placeholder="划拨状态" clearable @change="loadBatches" style="width: 140px;">
+          <el-option label="全部" value="" />
+          <el-option label="已划拨" value="allocated" />
+          <el-option label="未划拨" value="unallocated" />
+        </el-select>
+        <el-select v-model="selectedBatchId" placeholder="请选择批次" @change="onBatchChange" style="width: 280px; margin-left: 10px;">
+          <el-option v-for="b in filteredBatches" :key="b.id" :label="`${b.name} (${b.collegeName}) - ${b.studentCount || 0}人`" :value="b.id" />
         </el-select>
         <el-tag v-if="selectedBatch" :type="batchStatusType" style="margin-left: 10px;">
           {{ batchStatusLabel }}
         </el-tag>
+      </div>
+
+      <div v-if="selectedBatchId" class="batch-info">
+        该批次关联学生 <strong>{{ selectedBatch?.studentCount || 0 }}</strong> 人，
+        至少需要划拨 <strong>{{ minRooms }}</strong> 间房（按每间4人估算）
       </div>
 
       <el-row :gutter="20" style="margin-top: 15px;" v-if="selectedBatchId">
@@ -81,6 +91,14 @@
               <el-table-column prop="roomNumber" label="房间号" width="100" />
               <el-table-column prop="buildingName" label="楼栋" width="120" />
               <el-table-column prop="floor" label="楼层" width="60" />
+              <el-table-column label="状态" width="90" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="row.currentCount > 0" type="warning" size="small">
+                    已住{{ row.currentCount }}人
+                  </el-tag>
+                  <el-tag v-else type="success" size="small">空房</el-tag>
+                </template>
+              </el-table-column>
               <el-table-column label="剩余床位" width="100" align="center">
                 <template #default="{ row }">
                   <el-tag :type="row.availableBeds >= 2 ? 'success' : 'warning'" size="small">
@@ -128,6 +146,7 @@ const availBuildingId = ref(null)
 const availFloor = ref(null)
 const minBeds = ref(null)
 
+const filterAllocStatus = ref('')
 const selectedBatch = computed(() => batches.value.find(b => b.id === selectedBatchId.value))
 
 const batchStatusType = computed(() => {
@@ -138,6 +157,20 @@ const batchStatusType = computed(() => {
 const batchStatusLabel = computed(() => {
   const s = selectedBatch.value?.matchStatus
   return { pending: '待启动', running: '运行中', finished: '已结束' }[s] || s
+})
+
+const filteredBatches = computed(() => {
+  if (!filterAllocStatus.value) return batches.value
+  if (filterAllocStatus.value === 'allocated')
+    return batches.value.filter(b => (b.roomCount || 0) > 0)
+  if (filterAllocStatus.value === 'unallocated')
+    return batches.value.filter(b => (b.roomCount || 0) === 0)
+  return batches.value
+})
+
+const minRooms = computed(() => {
+  const count = selectedBatch.value?.studentCount || 0
+  return Math.ceil(count / 4)
 })
 
 const maxCapacity = computed(() => {
@@ -276,6 +309,15 @@ onMounted(() => {
 .filter-bar {
   display: flex;
   align-items: center;
+}
+
+.batch-info {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: #f5f7fa;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #606266;
 }
 
 .panel-header {

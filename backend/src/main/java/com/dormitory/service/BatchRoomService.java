@@ -56,8 +56,9 @@ public class BatchRoomService {
 
         return candidates.stream()
                 .filter(r -> r.getIsActive() == 1)
+                .filter(r -> r.getStatus() == 1)
                 .filter(r -> !assignedRoomIds.contains(r.getId()))
-                .filter(r -> r.getCurrentCount() == 0)
+                .filter(r -> !r.isFull())
                 .filter(r -> floor == null || r.getFloor().equals(floor))
                 .collect(Collectors.toList());
     }
@@ -160,14 +161,14 @@ public class BatchRoomService {
         if (room == null) {
             return "房间 " + roomId + " 不存在";
         }
-        if (room.getIsActive() != 1) {
+        if (room.getIsActive() != 1 || room.getStatus() != 1) {
             return "房间 " + room.getRoomNumber() + " 已停用";
         }
         if (assignedRoomIds.contains(roomId)) {
             return "房间 " + room.getRoomNumber() + " 已在该批次中";
         }
-        if (room.getCurrentCount() > 0) {
-            return "房间 " + room.getRoomNumber() + " 已有学生入住，不能划拨给批次";
+        if (room.isFull()) {
+            return "房间 " + room.getRoomNumber() + " 已满员，不能划拨给批次";
         }
         // 检查是否在其他非终态批次中已划拨
         int conflictCount = batchRoomMapper.countByRoomIdAndActiveBatches(roomId);

@@ -20,4 +20,7 @@ public class DormBatch {
     private LocalDateTime updateTime;
 
     private String collegeName;
+
+    private Integer roomCount;
+    private Integer studentCount;
 }

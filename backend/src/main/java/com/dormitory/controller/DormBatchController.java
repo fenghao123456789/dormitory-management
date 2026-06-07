@@ -2,6 +2,7 @@ package com.dormitory.controller;
 
 import com.dormitory.model.DormBatch;
 import com.dormitory.service.DormBatchService;
+import com.dormitory.service.MatchingService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,9 +15,11 @@ import java.util.Map;
 public class DormBatchController {
 
     private final DormBatchService batchService;
+    private final MatchingService matchingService;
 
-    public DormBatchController(DormBatchService batchService) {
+    public DormBatchController(DormBatchService batchService, MatchingService matchingService) {
         this.batchService = batchService;
+        this.matchingService = matchingService;
     }
 
     @GetMapping
@@ -162,6 +165,21 @@ public class DormBatchController {
         } catch (Exception e) {
             result.put("code", 400);
             result.put("message", e.getMessage());
+        }
+        return result;
+    }
+
+    @PutMapping("/{id}/trigger-matching")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> triggerMatching(@PathVariable Long id) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            matchingService.executeMatching(id);
+            result.put("code", 200);
+            result.put("message", "匹配完成");
+        } catch (Exception e) {
+            result.put("code", 400);
+            result.put("message", "匹配失败: " + e.getMessage());
         }
         return result;
     }

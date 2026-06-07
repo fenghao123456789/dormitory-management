@@ -32,7 +32,6 @@
       
       <div v-show="activeTab === 'students'">
       <el-table :data="students" v-loading="loading" stripe>
-        <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="studentNo" label="学号" width="120" />
         <el-table-column prop="name" label="姓名" width="100" />
         <el-table-column prop="gender" label="性别" width="80">
@@ -114,7 +113,6 @@
         </div>
 
         <el-table :data="relocationApps" v-loading="relocationLoading" stripe>
-          <el-table-column prop="id" label="ID" width="60" />
           <el-table-column prop="studentName" label="学生姓名" width="100" />
           <el-table-column prop="studentNo" label="学号" width="120" />
           <el-table-column label="当前房间" width="120">
@@ -616,7 +614,7 @@ const loadBuildings = async () => {
 
 const loadRooms = async () => {
   try {
-    const res = await getRooms({ size: 1000 })
+    const res = await getRooms({ pageSize: 1000 })
     rooms.value = res.data.content || res.data
     
     // 构建级联选择器的树形数据

@@ -12,7 +12,7 @@
       </template>
 
       <el-table :data="questions" v-loading="loading" stripe>
-        <el-table-column prop="id" label="ID" width="70" />
+        <el-table-column type="index" label="序号" width="70" />
         <el-table-column prop="questionText" label="题目内容" min-width="200" show-overflow-tooltip />
         <el-table-column prop="questionType" label="类型" width="100">
           <template #default="{ row }">

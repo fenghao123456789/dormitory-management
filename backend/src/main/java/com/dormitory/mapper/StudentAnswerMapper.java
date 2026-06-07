@@ -67,15 +67,15 @@ public interface StudentAnswerMapper {
     @Delete("DELETE FROM student_answer WHERE student_id = #{studentId}")
     int deleteByStudentId(Long studentId);
 
-    @Select("SELECT sa.*, s.name as student_name, q.question_text, qo.option_text " +
+    @Select("<script>" +
+            "SELECT sa.*, s.name as student_name, q.question_text, qo.option_text " +
             "FROM student_answer sa " +
             "LEFT JOIN students s ON sa.student_id = s.id " +
             "LEFT JOIN questionnaire q ON sa.q_id = q.id " +
             "LEFT JOIN question_option qo ON sa.option_id = qo.id " +
             "WHERE sa.student_id IN (" +
-            "<script>" +
             "<foreach collection='ids' item='id' separator=','>#{id}</foreach>" +
-            "</script>" +
-            ") ORDER BY sa.student_id, sa.q_id")
+            ") ORDER BY sa.student_id, sa.q_id" +
+            "</script>")
     List<StudentAnswer> findByStudentIds(@Param("ids") List<Long> studentIds);
 }

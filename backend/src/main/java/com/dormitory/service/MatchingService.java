@@ -107,7 +107,7 @@ public class MatchingService {
             Map<Long, Building> buildingMap = new HashMap<>();
             for (BatchRoom br : batchRooms) {
                 Room room = roomMapper.findById(br.getRoomId());
-                if (room != null && room.getIsActive() == 1) {
+                if (room != null && room.getIsActive() == 1 && room.getStatus() == 1) {
                     allRooms.add(room);
                     if (!buildingMap.containsKey(room.getBuildingId())) {
                         Building b = buildingMapper.findById(room.getBuildingId());
@@ -115,6 +115,14 @@ public class MatchingService {
                     }
                 }
             }
+
+            // 按 occupancy 分为空房和未满房
+            List<Room> allEmptyRooms = allRooms.stream()
+                    .filter(r -> r.getCurrentCount() == null || r.getCurrentCount() == 0)
+                    .collect(Collectors.toList());
+            List<Room> allPartialRooms = allRooms.stream()
+                    .filter(r -> r.getCurrentCount() != null && r.getCurrentCount() > 0 && !r.isFull())
+                    .collect(Collectors.toList());
 
             // 2. 按性别分组
             Map<String, List<Student>> byGender = allStudents.stream()
@@ -128,8 +136,15 @@ public class MatchingService {
                 String gender = entry.getKey();
                 List<Student> genderStudents = entry.getValue();
 
-                // 获取适用于该性别的房间
-                List<Room> compatibleRooms = allRooms.stream()
+                // 获取适用于该性别的空房和未满房
+                List<Room> compatibleEmptyRooms = allEmptyRooms.stream()
+                        .filter(r -> {
+                            Building b = buildingMap.get(r.getBuildingId());
+                            if (b == null) return false;
+                            return isGenderCompatible(b, gender);
+                        })
+                        .collect(Collectors.toList());
+                List<Room> compatiblePartialRooms = allPartialRooms.stream()
                         .filter(r -> {
                             Building b = buildingMap.get(r.getBuildingId());
                             if (b == null) return false;
@@ -137,8 +152,8 @@ public class MatchingService {
                         })
                         .collect(Collectors.toList());
 
-                if (compatibleRooms.isEmpty()) {
-                    throw new RuntimeException("没有适用于性别[" + gender + "]的空房");
+                if (compatibleEmptyRooms.isEmpty() && compatiblePartialRooms.isEmpty()) {
+                    throw new RuntimeException("没有适用于性别[" + gender + "]的房源");
                 }
 
                 // 拆分为已提交和未提交
@@ -153,7 +168,7 @@ public class MatchingService {
                 if (!submitted.isEmpty()) {
                     List<StudentGroup> groups = matchSubmitted(submitted, matchQuestions, optionMap,
                             questionMap, studentAnswers, batch);
-                    assignRoomsAndBeds(groups, compatibleRooms, batch, buildingMap);
+                    assignRoomsAndBeds(groups, compatibleEmptyRooms, compatiblePartialRooms, batch, buildingMap);
                     for (StudentGroup g : groups) {
                         RoommateGroup rg = createRoommateGroup(g, batch.getId());
                         allGroups.add(rg);
@@ -166,8 +181,8 @@ public class MatchingService {
                 // 处理未提交学生
                 if (!unsubmitted.isEmpty()) {
                     List<StudentGroup> groups = matchUnsubmitted(unsubmitted, batch,
-                            compatibleRooms, buildingMap);
-                    assignRoomsAndBedsForUnsubmitted(groups, compatibleRooms, batch, buildingMap);
+                            compatibleEmptyRooms, buildingMap);
+                    assignRoomsAndBeds(groups, compatibleEmptyRooms, compatiblePartialRooms, batch, buildingMap);
                     for (StudentGroup g : groups) {
                         RoommateGroup rg = createRoommateGroup(g, batch.getId());
                         allGroups.add(rg);
@@ -375,26 +390,32 @@ public class MatchingService {
         return groups;
     }
 
-    private void assignRoomsAndBeds(List<StudentGroup> groups, List<Room> compatibleRooms,
-                                     DormBatch batch, Map<Long, Building> buildingMap) {
-        // 按楼栋→楼层→房号排序
-        compatibleRooms.sort(Comparator.comparingLong(Room::getBuildingId)
-                .thenComparingInt(Room::getFloor)
-                .thenComparing(Room::getRoomNumber));
-
+    private void assignRoomsAndBeds(List<StudentGroup> groups, List<Room> emptyRooms,
+                                     List<Room> partialRooms, DormBatch batch,
+                                     Map<Long, Building> buildingMap) {
+        // 跟踪每个房间在本次匹配中已分配的额外人数（不修改数据库 current_count）
+        Map<Long, Integer> roomExtraOccupants = new HashMap<>();
         boolean preferSameFloor = batch.getPreferSameFloor() != null
                 && batch.getPreferSameFloor() == 1;
+
+        // 排序空房和未满房
+        emptyRooms.sort(Comparator.comparingLong(Room::getBuildingId)
+                .thenComparingInt(Room::getFloor)
+                .thenComparing(Room::getRoomNumber));
+        partialRooms.sort(Comparator.comparingLong(Room::getBuildingId)
+                .thenComparingInt(Room::getFloor)
+                .thenComparing(Room::getRoomNumber));
 
         for (StudentGroup group : groups) {
             int needed = group.students.size();
             Room assigned = null;
 
-            if (preferSameFloor && !compatibleRooms.isEmpty()) {
-                // 按楼层分组可用房间
-                Map<Integer, List<Room>> byFloor = compatibleRooms.stream()
-                        .filter(r -> r.getAvailableBeds() >= needed)
+            // Round 1: 优先使用空房
+            if (preferSameFloor && !emptyRooms.isEmpty()) {
+                Map<Integer, List<Room>> byFloor = emptyRooms.stream()
+                        .filter(r -> r.getAvailableBeds()
+                                - roomExtraOccupants.getOrDefault(r.getId(), 0) >= needed)
                         .collect(Collectors.groupingBy(Room::getFloor));
-                // 找有连续空房的楼层
                 for (Map.Entry<Integer, List<Room>> fe : byFloor.entrySet()) {
                     if (fe.getValue().size() >= groups.size()) {
                         assigned = fe.getValue().get(0);
@@ -404,10 +425,12 @@ public class MatchingService {
             }
 
             if (assigned == null) {
-                assigned = compatibleRooms.stream()
-                        .filter(r -> r.getAvailableBeds() >= needed)
-                        .findFirst()
-                        .orElse(null);
+                assigned = findFirstSuitable(emptyRooms, needed, roomExtraOccupants);
+            }
+
+            // Round 2: 空房不足，从未满房补位
+            if (assigned == null) {
+                assigned = findFirstSuitable(partialRooms, needed, roomExtraOccupants);
             }
 
             if (assigned == null) {
@@ -415,18 +438,21 @@ public class MatchingService {
             }
 
             group.room = assigned;
-            compatibleRooms.remove(assigned);
+            roomExtraOccupants.merge(assigned.getId(), needed, Integer::sum);
 
             // 分配床位
             assignBeds(group, assigned);
         }
     }
 
-    private void assignRoomsAndBedsForUnsubmitted(List<StudentGroup> groups,
-                                                   List<Room> compatibleRooms,
-                                                   DormBatch batch,
-                                                   Map<Long, Building> buildingMap) {
-        assignRoomsAndBeds(groups, compatibleRooms, batch, buildingMap);
+    private Room findFirstSuitable(List<Room> rooms, int needed, Map<Long, Integer> roomExtra) {
+        for (Room r : rooms) {
+            int extra = roomExtra.getOrDefault(r.getId(), 0);
+            if (r.getAvailableBeds() - extra >= needed) {
+                return r;
+            }
+        }
+        return null;
     }
 
     private void assignBeds(StudentGroup group, Room room) {
@@ -541,7 +567,7 @@ public class MatchingService {
         List<Room> compatibleRooms = new ArrayList<>();
         for (BatchRoom br : batchRooms) {
             Room room = roomMapper.findById(br.getRoomId());
-            if (room != null && room.getIsActive() == 1 && room.getAvailableBeds() >= 1) {
+            if (room != null && room.getIsActive() == 1 && room.getStatus() == 1 && room.getAvailableBeds() >= 1) {
                 Building b = buildingMapper.findById(room.getBuildingId());
                 if (b != null && isGenderCompatible(b, student.getGender())) {
                     compatibleRooms.add(room);
@@ -626,21 +652,6 @@ public class MatchingService {
 
         // 匹配阶段仅更新逻辑推荐，不占用物理资源（床位/房间在确认时占用）
 
-        // 保留原始分配记录（标为 adjusted），新建一条 recommended 记录
-        oldResult.setStatus("adjusted");
-        oldResult.setRoommateGroupId(null);
-        allocationResultMapper.update(oldResult);
-
-        AllocationResult newResult = new AllocationResult();
-        newResult.setStudentId(studentId);
-        newResult.setBatchId(batchId);
-        newResult.setRoomId(targetRoom.getId());
-        newResult.setBedId(assigned.getId());
-        newResult.setMatchScore(BigDecimal.valueOf(Math.max(0, bestScore)));
-        newResult.setReallocationCount(
-                oldResult.getReallocationCount() != null ? oldResult.getReallocationCount() + 1 : 1);
-        newResult.setStatus("recommended");
-
         // 加入新房间的室友组（或新建）
         List<RoommateGroup> roomGroups = roommateGroupMapper.findByRoomId(targetRoom.getId());
         RoommateGroup targetGroup = null;
@@ -662,8 +673,16 @@ public class MatchingService {
             targetGroup.setMemberIdList(new ArrayList<>(List.of(studentId)));
             roommateGroupMapper.insert(targetGroup);
         }
-        newResult.setRoommateGroupId(targetGroup.getId());
-        allocationResultMapper.insert(newResult);
+
+        // 更新已有分配记录（不插入新行，uk_student_batch 唯一约束禁止重复 student_id+batch_id）
+        oldResult.setRoomId(targetRoom.getId());
+        oldResult.setBedId(assigned.getId());
+        oldResult.setRoommateGroupId(targetGroup.getId());
+        oldResult.setMatchScore(BigDecimal.valueOf(Math.max(0, bestScore)));
+        oldResult.setReallocationCount(
+                oldResult.getReallocationCount() != null ? oldResult.getReallocationCount() + 1 : 1);
+        oldResult.setStatus("recommended");
+        allocationResultMapper.update(oldResult);
     }
 
     private boolean isGenderCompatible(Building building, String gender) {

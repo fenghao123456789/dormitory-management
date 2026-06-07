@@ -166,7 +166,7 @@ public class StudentService {
         if (newRoom == null) {
             throw new RuntimeException("目标房间不存在");
         }
-        if (newRoom.getIsActive() != 1) {
+        if (newRoom.getIsActive() != 1 || newRoom.getStatus() != 1) {
             throw new RuntimeException("目标房间已停用");
         }
         if (newRoom.getCurrentCount() >= newRoom.getCapacity()) {
@@ -270,7 +270,7 @@ public class StudentService {
         if (newRoom.getCurrentCount() >= newRoom.getCapacity()) {
             throw new RuntimeException("目标房间已满");
         }
-        if (newRoom.getIsActive() != 1) {
+        if (newRoom.getIsActive() != 1 || newRoom.getStatus() != 1) {
             throw new RuntimeException("目标房间已停用");
         }
 

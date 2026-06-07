@@ -2,6 +2,7 @@ package com.dormitory.service;
 
 import com.dormitory.mapper.BuildingMapper;
 import com.dormitory.model.Building;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,9 +32,13 @@ public class BuildingService {
         if (existing != null) {
             throw new RuntimeException("楼栋名称已存在");
         }
-        
+
         building.setStatus(1); // 默认启用
-        buildingMapper.insert(building);
+        try {
+            buildingMapper.insert(building);
+        } catch (DataIntegrityViolationException e) {
+            throw new RuntimeException("楼栋名称已存在");
+        }
         return building.getId();
     }
     

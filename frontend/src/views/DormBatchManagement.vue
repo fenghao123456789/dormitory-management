@@ -27,7 +27,7 @@
       </div>
 
       <el-table :data="batches" v-loading="loading" stripe style="margin-top: 15px;">
-        <el-table-column prop="id" label="ID" width="70" />
+        <el-table-column type="index" label="序号" width="70" />
         <el-table-column prop="name" label="批次名称" min-width="200" show-overflow-tooltip />
         <el-table-column prop="collegeName" label="所属学院" width="150" />
         <el-table-column label="状态" width="100">
